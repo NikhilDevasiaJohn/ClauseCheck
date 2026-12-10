@@ -1,0 +1,26 @@
+{
+  "outputStyle": "Mentor",
+  "permissions": {
+    "defaultMode": "default",
+    "disableBypassPermissionsMode": "disable",
+    "disableAutoMode": "disable",
+    "deny": [
+      "Edit(/src/**)",
+      "Edit(/tests/**)",
+      "Edit(/evals/**)",
+      "Edit(/infra/**)",
+      "Edit(/.github/**)",
+      "Edit(/Dockerfile)",
+      "Edit(/pyproject.toml)"
+    ],
+    "allow": [
+      "Edit(/docs/**)",
+      "Bash(pytest *)",
+      "Bash(ruff check *)",
+      "Bash(mypy *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ]
+  }
+}
