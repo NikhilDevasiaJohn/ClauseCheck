@@ -10,8 +10,10 @@ Gate: a live URL answers policy questions with page citations.
 
 - 2026-12-11: CI — GitHub Actions `lint-and-test` (ruff + pytest), read-only token, negative test done, required check on `main`. PR #2 squash-merged.
 
+- 2026-12-11: FastAPI app (`clausecheck.api.main:app`) with `GET /health` returning status + version; TestClient test. PR #3 squash-merged.
+
 ## In progress
-- FastAPI app with `GET /health` + TestClient test (`feat/health-endpoint`).
+- Swap test dependency `httpx` → `httpx2` to clear Starlette deprecation warning; prove with `pytest -W error` (`chore/httpx2`).
 
 ## Next
 - Dockerfile (python:3.13-slim, uvicorn on `$PORT`).
