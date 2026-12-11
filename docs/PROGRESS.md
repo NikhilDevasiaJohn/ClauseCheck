@@ -12,12 +12,14 @@ Gate: a live URL answers policy questions with page citations.
 
 - 2026-12-11: FastAPI app (`clausecheck.api.main:app`) with `GET /health` returning status + version; TestClient test. PR #3 squash-merged.
 
+- 2026-12-11: Swapped test dep `httpx` → `httpx2>=2.18`; Starlette deprecation warning gone (`pytest -W error`). PR #4 squash-merged.
+
 ## In progress
-- Swap test dependency `httpx` → `httpx2` to clear Starlette deprecation warning; prove with `pytest -W error` (`chore/httpx2`).
+- Dockerfile + .dockerignore: python:3.13-slim, non-root user, uvicorn on `0.0.0.0:$PORT` (`feat/dockerfile`).
 
 ## Next
-- Dockerfile (python:3.13-slim, uvicorn on `$PORT`).
 - First Cloud Run deploy ("deployed on day one").
+- Later: Docker layer caching (install deps before copying `src/`); pytest `filterwarnings = error`.
 
 ## Where I stopped last time
 - (filled in by /wrap)
