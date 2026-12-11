@@ -8,12 +8,14 @@ Gate: a live URL answers policy questions with page citations.
 - 2026-12-10: Conda env `clausecheck` (Python 3.13), GitHub remote, `protect-main` ruleset (PR required, no force push/delete).
 - 2026-12-10: Repo skeleton — pyproject (hatchling, dynamic version), src layout, ruff, pytest smoke test, .gitignore. PR #1 merged.
 
+- 2026-12-11: CI — GitHub Actions `lint-and-test` (ruff + pytest), read-only token, negative test done, required check on `main`. PR #2 squash-merged.
+
 ## In progress
-- CI: GitHub Actions running ruff + pytest on every PR (`feat/ci`).
+- FastAPI app with `GET /health` + TestClient test (`feat/health-endpoint`).
 
 ## Next
-- Make CI a required status check in the `protect-main` ruleset.
-- FastAPI app with `/health`, Dockerfile, first Cloud Run deploy ("deployed on day one").
+- Dockerfile (python:3.13-slim, uvicorn on `$PORT`).
+- First Cloud Run deploy ("deployed on day one").
 
 ## Where I stopped last time
 - (filled in by /wrap)
