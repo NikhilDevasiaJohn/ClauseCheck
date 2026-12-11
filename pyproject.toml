@@ -7,10 +7,17 @@ name = "clausecheck"
 dynamic = ["version"]
 description = "Explainable insurance coverage copilot"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "fastapi>=0.167",
+    "uvicorn[standard]>=0.56",
+]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.8"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+    "httpx>=0.29",
+]
 
 [tool.hatch.version]
 path = "src/clausecheck/__init__.py"
@@ -28,5 +35,3 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-
-
