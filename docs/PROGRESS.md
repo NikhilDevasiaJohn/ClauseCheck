@@ -12,15 +12,18 @@ Gate: a live URL answers policy questions with page citations.
 - 2026-12-11: Swapped test dep `httpx` → `httpx2>=2.18`; Starlette deprecation warning gone (`pytest -W error`). PR #4.
 - 2026-12-11: Dockerfile + .dockerignore: python:3.13-slim, non-root `appuser`, uvicorn on `0.0.0.0:$PORT` (shell-form CMD with exec). Verified on PORT 8080 and 9000, `whoami` = appuser, image 234 MB. PR #5.
 
+- 2026-12-14: **Cloud switched GCP → AWS** (GCP access lost; AWS $100 credits / 183 days). ADR 0001 accepted: Lambda first, ECS Fargate later as a stretch, Bedrock. PR #6.
+- 2026-12-14: AWS account safety: root MFA on. The IAM user `nikhil-admin` was deleted because the new free plan blocks IAM-user console login, so root is used in the console (never create root access keys). AWS CLI v2.43.7, profile `clausecheck`, `aws login` (temporary STS creds via `AccountFullAccessRole`, no keys). Region `ap-southeast-2` (the free plan's home region; other regions are denied). Budget `clausecheck-monthly` $15/mo. Declined the AWS MCP setup for the agent.
+- 2026-12-14: Started `docs/interview-qa.md` (to be turned into a PDF at the end of the project).
+
 ## In progress
 - (nothing)
 
 ## Next
-- 2026-12-14: **Cloud switched GCP → AWS** (GCP access lost; AWS $100 credits / 183 days). See `docs/adr/0001-move-cloud-from-gcp-to-aws.md`. Confirm D1 (Lambda + Web Adapter) and D2 (Bedrock).
-- AWS account safety setup: MFA on root, IAM admin user/SSO for daily use, AWS CLI v2 profile, AWS Budgets alert ($15/mo), region ap-south-1. Check Bedrock model access early.
+- Check Bedrock model access in ap-southeast-2.
 - First AWS deploy (`feat/first-deploy`): add Lambda Web Adapter to Dockerfile, push to ECR, Lambda from image + Function URL, reserved concurrency cap, `curl /health`, write `docs/runbook-deploy.md`.
 - Later: Docker layer caching (install deps before copying `src/`); `docker build` step in CI; pytest `filterwarnings = error`; TestClient as a pytest fixture.
-- Paste the full plan into `docs/PLAN.md`.
+- Stretch (late in the project): the same image on ECS Fargate + ALB with Terraform, record the demo video, `terraform destroy`.
 
 ## Where I stopped last time
 - 2026-12-11: PR #5 (Dockerfile) merged; on `main`, clean. Read the `/next` brief for the first Cloud Run deploy and discussed GCP costs (≈$0 now; ≈$10–30/mo at full build-out, mostly Cloud SQL). Haven't started the deploy yet.
