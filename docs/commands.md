@@ -1,0 +1,322 @@
+# Commands I used to build ClauseCheck
+
+Every command used in the project, grouped by tool. Each has a note on **why** it's used and **what
+each part does**. Kept up to date as the project grows. The deploy order lives in `runbook-deploy.md`.
+
+---
+
+## 1. Python environment (conda + pip)
+
+```bash
+conda create -n clausecheck python=3.13
+```
+Creates an isolated Python environment so this project's packages don't clash with other projects.
+- `-n clausecheck`: the environment's name.
+- `python=3.13`: the Python version to install in it.
+
+```bash
+conda activate clausecheck
+```
+Switches the terminal to that environment, so `python`, `pip`, `pytest` and `ruff` come from it.
+
+```bash
+pip install -e ".[dev]"
+```
+Installs this project and its dependencies.
+- `-e`: editable. Code changes are picked up without reinstalling.
+- `.`: install the project in the current folder (it reads `pyproject.toml`).
+- `[dev]`: also install the `dev` extras (pytest, ruff, httpx2). The quotes stop the shell from
+  treating `[ ]` as a pattern.
+
+---
+
+## 2. Code quality and tests (ruff, pytest)
+
+```bash
+ruff check .
+```
+Lint: finds bugs and bad patterns (unused imports, undefined names, import order). `.` = whole project.
+
+```bash
+ruff check . --fix
+```
+Same, and automatically fixes what's safe to fix (e.g. import order, I001).
+
+```bash
+ruff format .
+```
+Rewrites files into one consistent style (spacing, quotes, line breaks).
+
+```bash
+ruff format --check .
+```
+Only *checks* formatting and doesn't change files. Exits with an error if anything needs formatting.
+CI uses this.
+
+```bash
+pytest
+```
+Runs all tests in `tests/` (configured in `pyproject.toml`).
+
+```bash
+pytest -W error
+```
+Runs the tests and treats every **warning** as a failure. I used it to prove that the httpx →
+httpx2 swap removed the deprecation warning.
+
+---
+
+## 3. Running the API locally (uvicorn, curl)
+
+```bash
+uvicorn clausecheck.api.main:app --reload
+```
+Starts the web server.
+- `clausecheck.api.main`: the Python module (the file `src/clausecheck/api/main.py`).
+- `:app`: the variable inside it that holds the FastAPI app.
+- `--reload`: restarts automatically when code changes (development only, never in production).
+
+```bash
+curl localhost:8000/health
+```
+Sends an HTTP GET request to the health endpoint and prints the response.
+
+---
+
+## 4. Git (version control)
+
+```bash
+git status
+```
+Shows the current branch and which files are changed, staged, or untracked. Run it often.
+
+```bash
+git switch main
+git pull
+```
+Go to `main` and download the latest merged changes from GitHub. Always do this before starting a
+new task.
+
+```bash
+git switch -c feat/first-deploy
+```
+Creates a new branch and switches to it. `-c` = create. Branch names: `feat/...`, `docs/...`,
+`chore/...`.
+
+```bash
+git add <files>
+git add CLAUDE.md docs/
+```
+Stages changes: chooses what goes into the next commit.
+
+```bash
+git commit -m "feat: add Lambda Web Adapter"
+```
+Saves the staged changes as a commit. `-m` = the message. Prefixes: `feat:` new feature, `fix:` bug,
+`docs:` documentation, `chore:` tooling/dependencies, `ci:` pipeline.
+
+```bash
+git push -u origin feat/first-deploy
+```
+Uploads the branch to GitHub.
+- `origin`: the name of the GitHub remote.
+- `-u`: remembers the link, so later just `git push` works.
+- **Pushing does NOT change `main`.** Only merging a PR does.
+
+```bash
+git log --oneline -5
+```
+Shows the last 5 commits, one line each.
+
+```bash
+git diff
+```
+Shows the exact lines changed but not yet staged.
+
+```bash
+git stash
+git stash pop
+```
+`stash` temporarily puts uncommitted changes aside (e.g. to switch branches). `pop` brings them back.
+
+---
+
+## 5. GitHub CLI (gh)
+
+```bash
+gh pr create --base main --head docs/aws-decisions --fill
+```
+Opens a pull request from the terminal.
+- `--base main`: the branch to merge **into**.
+- `--head <branch>`: the branch with your changes.
+- `--fill`: use the commit message as the PR title and description.
+
+```bash
+gh pr list --state all --limit 3
+```
+Lists recent PRs (open, merged, closed). Use it to check that the PR really exists before switching
+back to `main`.
+
+Merging: in the browser, wait for the green `lint-and-test` check, review **Files changed**, then
+**Squash and merge** (turns the branch into one clean commit on `main`).
+
+---
+
+## 6. Docker
+
+```bash
+docker build -t clausecheck .
+```
+Builds an image from the `Dockerfile`.
+- `-t clausecheck`: the tag (name) for the image.
+- `.`: the build context, i.e. the folder Docker can copy files from (minus `.dockerignore`).
+
+```bash
+sudo apt install docker-buildx
+docker buildx version
+```
+Installs the `buildx` plugin. Ubuntu's `docker.io` package doesn't include it, and without it
+`docker buildx ...` fails with `unknown flag: --platform`.
+
+```bash
+docker buildx build --platform linux/amd64 --provenance=false -t clausecheck-api:local --load .
+```
+The build used for **AWS Lambda**.
+- `buildx`: Docker's newer builder.
+- `--platform linux/amd64`: build for x86 Linux (what the Lambda function will run).
+- `--provenance=false`: don't attach build-metadata attestations. Lambda rejects images that have them.
+- `-t clausecheck-api:local`: name `clausecheck-api`, tag `local`.
+- `--load`: put the result into local Docker so `docker run` can use it.
+
+```bash
+docker run --rm -p 8080:8080 clausecheck-api:local
+```
+Starts a container from the image.
+- `--rm`: delete the container when it stops (no leftovers).
+- `-p 8080:8080`: map laptop port 8080 → container port 8080.
+
+```bash
+docker run --rm -e PORT=9000 -p 9000:9000 clausecheck
+```
+Same, but changes the port with an environment variable. This proved the app respects `$PORT`
+(Cloud Run and Lambda set the port this way).
+- `-e PORT=9000`: set an environment variable inside the container.
+
+```bash
+docker ps
+docker stop <container-id>
+```
+`ps` lists running containers. `stop` stops one (it sends SIGTERM, which is why `exec` matters in `CMD`).
+
+```bash
+docker exec <container-id> whoami
+```
+Runs a command inside a running container. `whoami` printed `appuser`, proving it doesn't run as root.
+
+```bash
+docker run --rm --entrypoint ls clausecheck-api:local -l /opt/extensions
+```
+Looks inside an image without starting the app.
+- `--entrypoint ls`: run `ls` instead of the image's normal start command.
+- `-l /opt/extensions`: arguments for `ls`. Used to confirm the Lambda Web Adapter is in the image.
+
+```bash
+docker images
+```
+Lists local images and their sizes (ours was 234 MB).
+
+---
+
+## 7. AWS CLI
+
+```bash
+aws --version
+```
+Checks that the AWS CLI is installed (v2.43.7).
+
+```bash
+aws login --profile clausecheck
+```
+Signs the CLI in through the browser (root + MFA) and gets **temporary** credentials. No access keys
+are stored on the laptop.
+- `--profile clausecheck`: save this login under the name `clausecheck` (keeps accounts separate).
+
+```bash
+aws sts get-caller-identity --profile clausecheck
+```
+"Who am I?" for AWS. Shows the account ID and the identity (`assumed-role/AccountFullAccessRole`).
+Free, and safe to run any time.
+
+```bash
+aws configure set region ap-southeast-2 --profile clausecheck
+aws configure get region --profile clausecheck
+```
+Set / read the default region for the profile. The free plan only allows the home region, Sydney.
+
+```bash
+export AWS_PROFILE=clausecheck
+```
+Use this profile for every `aws` command in this terminal, so you don't need `--profile` each time.
+It lasts only until the terminal closes.
+
+```bash
+aws budgets describe-budgets --account-id 851170079949 --profile clausecheck \
+  --query "Budgets[].[BudgetName,BudgetLimit.Amount]"
+```
+Lists budgets to confirm the $15 alert exists.
+- `--query`: a JMESPath filter that keeps only the fields we care about.
+
+---
+
+## 8. ECR (pushing the image to AWS)
+
+```bash
+aws ecr create-repository --repository-name clausecheck-api \
+  --image-scanning-configuration scanOnPush=true
+```
+Creates a private image registry (repository) in AWS. One-time step.
+- `--repository-name`: the repository name.
+- `scanOnPush=true`: AWS scans each pushed image for known vulnerabilities (CVEs), for free.
+- Output `repositoryUri` = the address to push to:
+  `851170079949.dkr.ecr.ap-southeast-2.amazonaws.com/clausecheck-api`.
+
+```bash
+aws ecr get-login-password | docker login --username AWS \
+  --password-stdin 851170079949.dkr.ecr.ap-southeast-2.amazonaws.com
+```
+Logs local Docker in to ECR.
+- `get-login-password`: a temporary Docker password, valid for 12 hours.
+- `|`: pipes it into `docker login`, so it never shows on screen or in shell history.
+- `--username AWS`: always literally `AWS` for ECR.
+- `--password-stdin`: read the password from the pipe.
+
+```bash
+TAG=$(git rev-parse --short HEAD)
+docker tag clausecheck-api:local 851170079949.dkr.ecr.ap-southeast-2.amazonaws.com/clausecheck-api:$TAG
+```
+Gives the image a second name: the ECR address plus the git commit ID.
+- `git rev-parse --short HEAD`: the short commit ID, e.g. `3799984`. Commit **before** tagging, so
+  the tag points at real code.
+- `docker tag` doesn't copy or rebuild anything; the image ID stays the same.
+
+```bash
+docker push 851170079949.dkr.ecr.ap-southeast-2.amazonaws.com/clausecheck-api:$TAG
+```
+Uploads the image layers to ECR.
+
+```bash
+aws ecr describe-images --repository-name clausecheck-api \
+  --query "imageDetails[].[imageTags,imageSizeInBytes]"
+```
+Confirms the image is in ECR. The size shown is **compressed** (57 MB vs 239 MB locally).
+
+---
+
+## 9. Editor (nano)
+
+- Open: `nano <file>`
+- Save: **Ctrl+O**, then **Enter**
+- Exit: **Ctrl+X**
+- Cut a line: **Ctrl+K**. Cut to the end of the file: **Alt+T**
+- Paste from the clipboard: **Ctrl+Shift+V**
+- Always run `cat <file>` afterwards to confirm it really saved.

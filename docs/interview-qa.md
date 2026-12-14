@@ -58,6 +58,16 @@ reinstall every dependency (still a TODO in my Dockerfile).
 A: It keeps files like `.git`, tests, caches and `.env` out of the build context, so the image is
 smaller, builds are faster and no secrets leak into it.
 
+**Q: How does your FastAPI container run on Lambda without code changes?**
+A: With the Lambda Web Adapter. `COPY --from=<adapter image>` pulls a single binary out of another
+image into `/opt/extensions/`, and Lambda auto-starts anything in that folder as an extension. The
+adapter turns Lambda events into normal HTTP requests to uvicorn, so the same image runs locally, on
+Lambda or on ECS.
+
+**Q: Why point the adapter's readiness check at `/health`?**
+A: My app has no `/` route, so `/` returns 404. That only proves some HTTP server is listening.
+`/health` returns 200 only when my app itself is up, so traffic flows only when the app is really ready.
+
 ## Cloud and AWS
 
 **Q: How did you secure the AWS account?**
