@@ -268,7 +268,51 @@ Lists budgets to confirm the $15 alert exists.
 
 ---
 
-## 8. Editor (nano)
+## 8. ECR (pushing the image to AWS)
+
+```bash
+aws ecr create-repository --repository-name clausecheck-api \
+  --image-scanning-configuration scanOnPush=true
+```
+Creates a private image registry (repository) in AWS. One-time step.
+- `--repository-name`: the repository name.
+- `scanOnPush=true`: AWS scans each pushed image for known vulnerabilities (CVEs), for free.
+- Output `repositoryUri` = the address to push to:
+  `851170079949.dkr.ecr.ap-southeast-2.amazonaws.com/clausecheck-api`.
+
+```bash
+aws ecr get-login-password | docker login --username AWS \
+  --password-stdin 851170079949.dkr.ecr.ap-southeast-2.amazonaws.com
+```
+Logs local Docker in to ECR.
+- `get-login-password`: a temporary Docker password, valid for 12 hours.
+- `|`: pipes it into `docker login`, so it never shows on screen or in shell history.
+- `--username AWS`: always literally `AWS` for ECR.
+- `--password-stdin`: read the password from the pipe.
+
+```bash
+TAG=$(git rev-parse --short HEAD)
+docker tag clausecheck-api:local 851170079949.dkr.ecr.ap-southeast-2.amazonaws.com/clausecheck-api:$TAG
+```
+Gives the image a second name: the ECR address plus the git commit ID.
+- `git rev-parse --short HEAD`: the short commit ID, e.g. `3799984`. Commit **before** tagging, so
+  the tag points at real code.
+- `docker tag` doesn't copy or rebuild anything; the image ID stays the same.
+
+```bash
+docker push 851170079949.dkr.ecr.ap-southeast-2.amazonaws.com/clausecheck-api:$TAG
+```
+Uploads the image layers to ECR.
+
+```bash
+aws ecr describe-images --repository-name clausecheck-api \
+  --query "imageDetails[].[imageTags,imageSizeInBytes]"
+```
+Confirms the image is in ECR. The size shown is **compressed** (57 MB vs 239 MB locally).
+
+---
+
+## 9. Editor (nano)
 
 - Open: `nano <file>`
 - Save: **Ctrl+O**, then **Enter**
