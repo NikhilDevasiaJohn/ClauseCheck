@@ -27,7 +27,7 @@
                                               └── Retrieval: RDS Postgres (pgvector + BM25/FTS)    │
                                                              └── Bedrock Rerank                    │
  Policy PDF ──► S3 ──event──► SQS ──► Ingest Lambda: parse → clause-aware chunk → embed → Postgres ◄┘
- Secrets: SSM Parameter Store · Logs/metrics: CloudWatch · Infra: Terraform · Region: ap-south-1
+ Secrets: SSM Parameter Store · Logs/metrics: CloudWatch · Infra: Terraform · Region: ap-southeast-2
 ```
 
 ## 3. Data

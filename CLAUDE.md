@@ -41,7 +41,7 @@ Budget: $100 of AWS credits for 183 days, so prefer scale-to-zero services and f
 - Postgres + pgvector + BM25 hybrid search (local: Docker; cloud: RDS for PostgreSQL)
 - LLM via Amazon Bedrock (boto3 `bedrock-runtime`); embeddings and reranking on Bedrock;
   safety: Bedrock Guardrails
-- AWS (region ap-south-1): Lambda container image + Lambda Web Adapter + Function URL for the API,
+- AWS (region ap-southeast-2, the free plan's home region): Lambda container image + Lambda Web Adapter + Function URL for the API,
   ECR, S3, SQS, Lambda for ingest jobs, SSM Parameter Store, CloudWatch, AWS Budgets
 - Terraform for infra, GitHub Actions for CI (GitHub OIDC → IAM role, no access keys)
 - Evals: RAGAS + a hand-labelled golden set in `evals/golden/`

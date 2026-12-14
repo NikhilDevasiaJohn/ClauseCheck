@@ -1,6 +1,6 @@
 # ADR 0001: Move ClauseCheck from GCP to AWS
 
-- **Status:** Proposed. Nikhil to confirm decisions D1 and D2 below.
+- **Status:** Accepted (2026-12-14). D1 = Lambda first, ECS Fargate later as a short-lived stretch. D2 = Bedrock. Region = ap-southeast-2 (see Update below).
 - **Date:** 2026-12-14
 
 ## Context
@@ -31,9 +31,19 @@ pgvector + BM25, Terraform, and RAGAS evals.
 | Logs / metrics | Cloud Logging | **CloudWatch Logs** | Set a short log retention, e.g. 14 days. |
 | CI → cloud auth | Workload Identity Federation | **GitHub OIDC → IAM role** (`sts:AssumeRoleWithWebIdentity`) | Same idea: no long-lived keys in GitHub. |
 | Infra as code | Terraform (google provider) | **Terraform (aws provider)** | |
-| Region | asia-south1 | **ap-south-1 (Mumbai)** | Closest to you. Check Bedrock model availability there; use a cross-region inference profile if a model isn't offered. |
+| Region | asia-south1 | **ap-southeast-2 (Sydney)** | The free plan only allows the account's home region, which is Sydney. Mumbai would be the choice for Indian production users (latency, data residency); the data here is public and synthetic, so that doesn't matter. Use cross-region inference if a Bedrock model isn't offered in Sydney. |
 
-## Decisions to confirm
+## Update (2026-12-14): decisions accepted
+- **Region:** the free plan blocks regional services outside the account's home region,
+  `ap-southeast-2`, so everything runs in Sydney.
+- **D1:** Lambda first, for a fast, scale-to-zero live URL. Later, a **stretch task**: deploy the same
+  image on **ECS Fargate + ALB** with Terraform, record the demo, then `terraform destroy`. The
+  deployment only needs to run for weeks, not months, so a short ECS run (about $1/day) is affordable,
+  and it teaches VPC, security groups, load balancing and rolling deploys.
+- **D2:** Bedrock.
+- **Goal:** a reproducible deploy (Terraform + runbook) and a demo video in the GitHub README.
+
+## Decisions (original options considered)
 
 **D1: compute for the API.** Recommended: **Lambda + Lambda Web Adapter.**
 - Alternatives:
