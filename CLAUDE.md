@@ -35,12 +35,15 @@ Full plan (phases, architecture, eval targets): see `docs/PLAN.md` (paste the pl
 Current progress: `docs/PROGRESS.md`. Always read it before suggesting the next task.
 
 ## Stack
-- Python 3.11+, FastAPI, LangGraph, Pydantic, pytest, ruff
-- Postgres + pgvector + BM25 hybrid search (local: Docker; cloud: Cloud SQL)
-- Gemini via Google Gen AI SDK on Gemini Enterprise Agent Platform (formerly Vertex AI);
-  embeddings: gemini-embedding-001; reranking: Ranking API
-- GCP: Cloud Run, Cloud Run jobs, Cloud Storage, Pub/Sub, Secret Manager, Model Armor, BigQuery
-- Terraform for infra, GitHub Actions for CI (Workload Identity Federation, no JSON keys)
+Cloud moved from GCP to AWS on 2026-12-14. See `docs/adr/0001-move-cloud-from-gcp-to-aws.md`.
+Budget: $100 of AWS credits for 183 days, so prefer scale-to-zero services and flag anything always-on.
+- Python 3.13, FastAPI, LangGraph, Pydantic, pytest, ruff
+- Postgres + pgvector + BM25 hybrid search (local: Docker; cloud: RDS for PostgreSQL)
+- LLM via Amazon Bedrock (boto3 `bedrock-runtime`); embeddings and reranking on Bedrock;
+  safety: Bedrock Guardrails
+- AWS (region ap-south-1): Lambda container image + Lambda Web Adapter + Function URL for the API,
+  ECR, S3, SQS, Lambda for ingest jobs, SSM Parameter Store, CloudWatch, AWS Budgets
+- Terraform for infra, GitHub Actions for CI (GitHub OIDC → IAM role, no access keys)
 - Evals: RAGAS + a hand-labelled golden set in `evals/golden/`
 
 ## Repo layout (planned)
