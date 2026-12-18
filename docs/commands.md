@@ -312,7 +312,84 @@ Confirms the image is in ECR. The size shown is **compressed** (57 MB vs 239 MB 
 
 ---
 
-## 9. Editor (nano)
+## 9. IAM role + Lambda + Function URL (going live)
+
+```bash
+export AWS_PAGER=""
+```
+Stops the AWS CLI from opening output in a pager (the `:` prompt; press `q` to exit it).
+
+```bash
+aws iam create-role --role-name clausecheck-api-lambda-role \
+  --assume-role-policy-document file://infra/lambda-trust-policy.json
+```
+Creates the Lambda's **execution role** (the identity the function runs as).
+- `--assume-role-policy-document`: the trust policy, i.e. *who* may use the role (only `lambda.amazonaws.com`).
+- `file://`: read the policy from a file.
+- Gotcha: IAM rejects a file that starts with a blank line ("JSON strings must not have leading spaces"),
+  even though it's valid JSON.
+
+```bash
+aws iam attach-role-policy --role-name clausecheck-api-lambda-role \
+  --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+aws iam list-attached-role-policies --role-name clausecheck-api-lambda-role
+```
+Gives the role its *permissions*: only writing logs to CloudWatch (least privilege). The second command verifies it.
+
+```bash
+aws lambda create-function \
+  --function-name clausecheck-api \
+  --package-type Image \
+  --code ImageUri=851170079949.dkr.ecr.ap-southeast-2.amazonaws.com/clausecheck-api:<TAG> \
+  --role arn:aws:iam::851170079949:role/clausecheck-api-lambda-role \
+  --architectures x86_64 \
+  --memory-size 1024 \
+  --timeout 30
+```
+Creates the function from the ECR image.
+- `--package-type Image`: code comes from a container image (not a zip).
+- `--architectures x86_64`: must match the build's `--platform linux/amd64`.
+- `--memory-size 1024`: 1 GB of RAM. More memory on Lambda also means more CPU, so faster cold starts.
+- `--timeout 30`: kill any request that takes longer than 30 s.
+- `\`: continue the command on the next line.
+- The output's `CodeSha256` matched the local image ID, so Lambda runs the exact tested image.
+
+```bash
+aws lambda get-function --function-name clausecheck-api \
+  --query "Configuration.[State,LastUpdateStatus]"
+```
+Repeat until `Active` / `Successful` (image functions start as `Pending`).
+
+```bash
+aws lambda create-function-url-config --function-name clausecheck-api --auth-type NONE
+```
+Gives the function a public HTTPS address (`FunctionUrl` in the output).
+- `--auth-type NONE`: public. Fine for `/health`; lock it down before Bedrock endpoints exist.
+
+```bash
+aws lambda add-permission --function-name clausecheck-api \
+  --statement-id FunctionURLAllowPublicAccess \
+  --action lambda:InvokeFunctionUrl --principal "*" --function-url-auth-type NONE
+
+aws lambda add-permission --function-name clausecheck-api \
+  --statement-id FunctionURLInvokeAllowPublicAccess \
+  --action lambda:InvokeFunction --principal "*" --invoked-via-function-url
+```
+A URL alone returns **403 Forbidden**. Public Function URLs need **both** permissions.
+- `--statement-id`: a unique label for the rule.
+- `--principal "*"`: everyone.
+- `--function-url-auth-type NONE` / `--invoked-via-function-url`: conditions that limit each rule to
+  calls coming **through the URL**, so nobody can invoke the function directly through the AWS API.
+
+```bash
+time curl https://<id>.lambda-url.ap-southeast-2.on.aws/health
+```
+Tests the live URL. 1st call ≈ 5 s (cold start), later calls ≈ 0.6 s (warm; mostly India → Sydney
+network time).
+
+---
+
+## 10. Editor (nano)
 
 - Open: `nano <file>`
 - Save: **Ctrl+O**, then **Enter**

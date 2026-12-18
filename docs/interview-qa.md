@@ -98,6 +98,25 @@ HTTPS URL, and $0 when idle. The trade-offs are cold starts and a 15-minute limi
 Fargate behind a load balancer has no cold starts and gives full networking control, but it costs
 money all the time (the ALB alone is about $16/month). I deployed the same image both ways.
 
+**Q: What is a Lambda execution role, and what did you give yours?**
+A: It's the identity the function runs as. The trust policy says *who* may assume it (only
+`lambda.amazonaws.com`); attached policies say *what* it can do. Mine has only
+`AWSLambdaBasicExecutionRole` (write CloudWatch logs). I add permissions such as Bedrock or S3 only
+when a feature needs them. That's least privilege.
+
+**Q: What did you measure for cold vs warm starts?**
+A: First request ≈ 5.2 s (Lambda pulls the image, starts the adapter and uvicorn, then the readiness
+check passes), warm requests ≈ 0.56 s, most of which is the India → Sydney network trip. Cold starts
+are the price of scale-to-zero. Ways to reduce them: a smaller image, more memory (= more CPU),
+lazy imports, or provisioned concurrency (which costs money when idle).
+
+**Q: Your Function URL is public. How did you scope that?**
+A: Public URLs need two resource-policy permissions, `lambda:InvokeFunctionUrl` and
+`lambda:InvokeFunction`, and I conditioned both on the call coming through the URL, so nobody can
+invoke the function directly through the AWS API. It's public only while it serves `/health`. Before
+endpoints call Bedrock (paid), I add auth and throttling, because an open URL that triggers LLM calls
+is a cost attack waiting to happen.
+
 **Q: Why did you move from GCP to AWS mid-project?**
 A: I lost access to GCP. Because the app is a plain container with a clean API, the move was mostly a
 service-mapping exercise, which I recorded in an ADR (architecture decision record).
