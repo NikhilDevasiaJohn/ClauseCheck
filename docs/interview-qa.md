@@ -261,3 +261,19 @@ the bug was in my verifier, not in the model.
 **Q: Isn't a looser quote check less safe?**
 A: It's looser only on formatting (spaces, punctuation, brackets), not on content. Every piece of the
 quote must still be in the clause text, tiny quotes are rejected, and unit tests cover a made-up ending.
+
+**Q: How do you stop the model answering questions the policy doesn't cover at all (e.g. "my pet's vet bills")?**
+A: My first plan was to abstain before calling the LLM when the best reranker score is low. I measured
+it on the golden set first: the off-topic questions scored between -8.1 and -2.1, but so did real
+questions in everyday wording ("nose job" -8.9, "skydiving" -8.4, "baby's delivery" -6.2), because
+they share few words with the policy text. A cutoff that caught all 4 off-topic questions would have
+blocked 9 real ones, so I dropped it. The actual mistake was the model saying "not_covered" for a pet,
+as if an exclusion existed. I split the meanings in the decision rules: not_covered = a specific
+exclusion clause names it (and must be cited); needs_review = the policy doesn't deal with it at all.
+The prompt change alone didn't fix it: GPT still said not_covered for the pet and the car. So I made
+it a Python rule, like the citation check: a not_covered answer must have a verified citation from
+the Exclusions section (D) or the non-payable item lists (Annexure A), otherwise it becomes
+needs_review. Replaying the rule on the saved results took decisions from 31/34 to 32/34 and abstain
+from 42/44 to 43/44. It also caught "nose job → not_covered" cited only from a definition, so the
+model was right for the wrong reason; now it abstains instead. Lessons: measure an idea on the eval
+before building it, and enforce important rules in code, not only in the prompt.
