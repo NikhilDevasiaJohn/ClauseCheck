@@ -198,6 +198,16 @@ Merges the current branch's PR.
 - `--delete-branch`: deletes the branch on GitHub **and** locally, then switches you to `main`.
 
 ```bash
+gh pr merge --auto --squash --delete-branch --subject "feat: what changed (#N)"
+```
+The safe version to use when pasting several commands at once.
+- `--auto`: GitHub waits until the required CI check passes, then merges by itself. Without it, merging
+  right after `gh pr create` fails with "base branch policy prohibits the merge" (CI hasn't run yet).
+- `--subject`: the title of the squash commit on `main`. Without it, GitHub may use the branch name
+  (it happened with PR #8 and #12).
+- Check later with `gh pr view <N> --json state -q .state` → `MERGED`, then `git pull`.
+
+```bash
 git checkout main && git pull
 ```
 Gets the merged commit onto your local `main` (`--delete-branch` usually switches already; running it
@@ -440,3 +450,23 @@ network time).
 - Cut a line: **Ctrl+K**. Cut to the end of the file: **Alt+T**
 - Paste from the clipboard: **Ctrl+Shift+V**
 - Always run `cat <file>` afterwards to confirm it really saved.
+
+## Run the API locally
+
+```bash
+uvicorn clausecheck.api.main:app --reload
+```
+Starts the FastAPI app on http://127.0.0.1:8000.
+- `clausecheck.api.main:app`: the Python module, then `:` and the `app` object inside it.
+- `--reload`: restarts the server when you save a code file (for development only).
+- Open http://127.0.0.1:8000/docs for the interactive Swagger page. The first `/ask` or
+  `/assess-claim` call is slow because the PDF and the models load then (`lru_cache`).
+
+```bash
+curl -s -X POST localhost:8000/ask -H "Content-Type: application/json" \
+  -d '{"question": "Is maternity covered?"}'
+```
+Sends a POST request from the terminal.
+- `-s`: silent (no progress bar). `-X POST`: the HTTP method.
+- `-H "Content-Type: application/json"`: tells the server the body is JSON.
+- `-d '...'`: the request body. Add `| python3 -m json.tool` to pretty-print the reply.
