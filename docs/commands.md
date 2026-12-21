@@ -64,6 +64,25 @@ pytest -W error
 Runs the tests and treats every **warning** as a failure. I used it to prove that the httpx →
 httpx2 swap removed the deprecation warning.
 
+```bash
+ruff check . && ruff format --check . && pytest
+```
+Runs **all three CI checks** locally. `&&` = run the next one only if the previous passed. If all
+pass here, CI passes. Run it before every push.
+
+```bash
+pip install -e ".[ml]"
+```
+Installs the optional `ml` extra from `pyproject.toml` (sentence-transformers + PyTorch, ~2 GB), needed
+for embeddings and the reranker. Kept out of the base install so CI and tests stay small and fast.
+
+```bash
+python evals/run_retrieval_eval.py --misses
+```
+Scores clause search on the golden set (`evals/golden/questions.jsonl`): hit@1, hit@3 and MRR for
+BM25, vector, hybrid and hybrid + reranker. `--misses` also lists the questions not found in the top 3.
+Needs the policy PDF in `data/raw/` and the `ml` extra.
+
 ---
 
 ## 3. Running the API locally (uvicorn, curl)

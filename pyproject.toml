@@ -10,9 +10,16 @@ requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.167",
     "uvicorn[standard]>=0.56",
+    "pymupdf>=1.24",
+    "rank-bm25>=0.2.2",
+    "numpy>=2",
 ]
 
 [project.optional-dependencies]
+# local embedding + reranking models (pulls in PyTorch, ~2 GB); not needed for tests or CI
+ml = [
+    "sentence-transformers>=3",
+]
 dev = [
     "pytest>=8",
     "ruff>=0.8",
