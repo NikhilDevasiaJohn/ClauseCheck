@@ -194,3 +194,21 @@ changes the IDs. Results on the 40 answerable questions (hit@3 / MRR): BM25 26/4
 0.60; hybrid 30/40, 0.65. Splitting long clauses into ~40-word pieces gave the biggest jump (hybrid
 35/40, 0.76; exclusions went from 4/9 to 9/9), because one chunk held 15 different exclusions. The
 lesson: chunking mattered more than the choice of retriever, and I only saw that once I had a real eval.
+
+**Q: How did you chunk the insurance policy, and what was hard about it?**
+A: Clause-aware chunking: each numbered rule becomes one chunk with a citable ID (section.subsection.number,
+e.g. D.I.18 = Exclusions → Standard → Maternity) and its page range. The hard part was that the PDF
+mixes two numbering styles: some top-level clauses are a bare "4." on its own line followed by a title,
+while inline "2. ..." lines are often sub-points inside a clause, and inner lists restart at 1. A naive
+"every numbered line is a clause" rule glued 15 exclusions into one chunk and split the cataract limit
+away from its heading. The fix: a number only starts a clause if it's the next in sequence, and inline
+numbers only count when they fill a gap before the next bare heading. I locked these cases in with unit
+tests built from the real layouts, so future changes can't silently break citations.
+
+**Q: Your scores dropped slightly after fixing the chunker (MRR 0.82 → 0.79). Why accept that?**
+A: Because the old chunks gave wrong citations: maternity was cited as part of a clause holding 15
+exclusions. Correct citations are the product's core promise. The drop came from the annexure now being
+split into many tiny items ("BABY FOOD", "DELIVERY KIT"), which outrank the maternity exclusion for
+"my baby's delivery". That's a known, explainable trade-off I can fix later, for example by down-weighting
+annexure items for coverage questions. And because I have a golden set, I can see the trade-off instead
+of guessing.
