@@ -29,6 +29,8 @@ Gate: a live URL answers policy questions with page citations.
 
 - 2026-12-21: PR #16 out-of-scope: not_covered must cite an exclusion (D or ANNEX-A) → pet/car abstain. Eval 31/34, 35/40, 43/44. Measured a rerank-score cutoff first: it would block 9 real questions, so dropped.
 
+- 2026-12-21: PR #17 claim calculator. `feat/claim-parser`: GPT fills a typed bill, Python checks every number is in the text, calculator computes. Golden claims `evals/golden/claims.jsonl` (11, hand-worked): **11/11 exact payable**.
+
 ## In progress
 - `feat/claim-calculator`: `src/clausecheck/claims/calculator.py` (room/ICU caps, proportional deduction, ambulance, cataract, modern treatment, SI cap, 5% co-pay; Decimal; each step cites a clause), 8 hand-worked tests.
 - `feat/answer`: commit the eval + fixes, open the PR.

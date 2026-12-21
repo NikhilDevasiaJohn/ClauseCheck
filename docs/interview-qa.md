@@ -293,3 +293,14 @@ the money. The output is an audit trail like "Surgeon fees x 0.8333 (room above 
 A: Floats are binary and can't store values like 0.1 exactly (0.1 + 0.2 = 0.30000000000000004).
 Decimal does exact base-10 arithmetic and lets me round money the way finance expects (half-up to
 paise). I have a test that proves 0.10 + 0.20 comes out exactly 0.30.
+
+**Q: How does a claim written in plain words become a payout?**
+A: The LLM only fills in a typed form (Pydantic): room days and per-day rate, ICU, and each bill item
+with a category (pharmacy, implants, diagnostics, ambulance, non-payable, other), told to copy amounts
+exactly and never calculate. Then Python checks every number in the form appears in the user's text;
+if the model invented or summed a number, the claim goes to human review. Only then does the tested
+calculator compute the payout with clause-cited steps. On 11 hand-worked golden claims the payable
+amount was exactly right on 9/11 at first: both cataract claims gave only a total bill, the model
+didn't know where to put it, so the guardrail refused instead of guessing. A one-line prompt rule
+("a single total goes in as one item") fixed it: 11/11, including a vague "about 1.2 lakh" claim that
+correctly went to review.
