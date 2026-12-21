@@ -160,6 +160,30 @@ back to `main`.
 Merging: in the browser, wait for the green `lint-and-test` check, review **Files changed**, then
 **Squash and merge** (turns the branch into one clean commit on `main`).
 
+Merging from the terminal instead:
+```bash
+gh pr checks
+```
+Shows the CI checks for the current branch's PR. Wait until `lint-and-test` says **pass**.
+
+```bash
+gh pr diff
+```
+Shows the PR's changes in the terminal, for a quick self-review before merging.
+
+```bash
+gh pr merge --squash --delete-branch
+```
+Merges the current branch's PR.
+- `--squash`: turns all the branch's commits into one commit on `main`.
+- `--delete-branch`: deletes the branch on GitHub **and** locally, then switches you to `main`.
+
+```bash
+git checkout main && git pull
+```
+Gets the merged commit onto your local `main` (`--delete-branch` usually switches already; running it
+again is harmless).
+
 ---
 
 ## 6. Docker
