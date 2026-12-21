@@ -212,3 +212,13 @@ split into many tiny items ("BABY FOOD", "DELIVERY KIT"), which outrank the mate
 "my baby's delivery". That's a known, explainable trade-off I can fix later, for example by down-weighting
 annexure items for coverage questions. And because I have a golden set, I can see the trade-off instead
 of guessing.
+
+## Python design
+
+**Q: Why import a library inside a function instead of at the top of the file?**
+A: A lazy import loads the library only when that function actually runs, not when the module is
+imported. I use it only for heavy or optional libraries. In ClauseCheck, `sentence-transformers` pulls in
+PyTorch (~2 GB), so it's an optional `[ml]` extra that CI doesn't install. Importing it inside the model
+loader means the rest of the package and the tests import fine without it. For a small, required
+library like `openai`, a normal top-of-file import is better: it's clearer and fails fast if something
+is missing. Tests avoid real API calls by injecting a fake LLM, not by hiding the import.
