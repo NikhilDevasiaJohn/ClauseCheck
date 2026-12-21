@@ -277,3 +277,19 @@ needs_review. Replaying the rule on the saved results took decisions from 31/34 
 from 42/44 to 43/44. It also caught "nose job → not_covered" cited only from a definition, so the
 model was right for the wrong reason; now it abstains instead. Lessons: measure an idea on the eval
 before building it, and enforce important rules in code, not only in the prompt.
+
+## Claim calculator
+
+**Q: Why compute the payable amount in Python instead of letting the LLM do it?**
+A: LLMs are unreliable at arithmetic and can't be unit-tested the same way. Insurance maths has strict
+rules in a fixed order: room/ICU per-day caps, then the proportional deduction (if the room is dearer
+than allowed, other expenses are paid in the same ratio, except pharmacy, implants and diagnostics),
+then ambulance and procedure sub-limits (cataract, modern treatments), then the sum insured, then the
+5% co-pay. I wrote that as plain Python, where every step records the clause it comes from, and tested
+it with hand-worked examples. The LLM's job is only to read the claim and decide coverage; Python does
+the money. The output is an audit trail like "Surgeon fees x 0.8333 (room above limit) [C.I.1]".
+
+**Q: Why Decimal and not float for money?**
+A: Floats are binary and can't store values like 0.1 exactly (0.1 + 0.2 = 0.30000000000000004).
+Decimal does exact base-10 arithmetic and lets me round money the way finance expects (half-up to
+paise). I have a test that proves 0.10 + 0.20 comes out exactly 0.30.
