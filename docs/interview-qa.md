@@ -241,3 +241,23 @@ differs. The plan for robustness is: (1) a safety check that falls back to parag
 few clauses are found, so it never fails silently; (2) test a second insurer's PDF; (3) if needed,
 layout cues (font size, bold) or an LLM for structure only. I chose to finish the full pipeline end to
 end first, then harden it, instead of building for every format up front.
+
+## Answer evaluation
+
+**Q: How did you evaluate the answer step, and what did you learn from it?**
+A: I added an expected decision to each golden question and scored three things over all 44 questions:
+decision accuracy (34 questions with a coverage answer), citation hit (did a verified citation contain
+the gold evidence quote) and abstain accuracy. The first run gave 20/34, 30/40 and 38/44. A rule I added
+(covered + any limit/co-pay/waiting period → partly covered, done in Python, not the prompt) didn't move
+the total, so instead of guessing I logged every citation my check rejected, with the reason. 29 were
+dropped, and most were correct answers thrown away for formatting: GPT wrote "[D.I.9]" with brackets
+(copied from my prompt format), skipped words with "...", or spaced "36Months" differently. I fixed the
+check to compare letters and digits only, strip brackets, and require every "..." piece to be in the
+clause, with a 15-character minimum. Before re-running GPT I replayed the 29 drops offline: 24 were
+wrongly dropped, and the 5 real rewordings were still caught. The re-run went to 28/34 decisions,
+36/40 citations, 42/44 abstain, with 1 dropped citation. Lesson: log why the system rejects things;
+the bug was in my verifier, not in the model.
+
+**Q: Isn't a looser quote check less safe?**
+A: It's looser only on formatting (spaces, punctuation, brackets), not on content. Every piece of the
+quote must still be in the clause text, tiny quotes are rejected, and unit tests cover a made-up ending.

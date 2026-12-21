@@ -25,3 +25,4 @@ data/raw/
 
 # Jupyter
 .ipynb_checkpoints/
+evals/results/

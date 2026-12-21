@@ -18,11 +18,19 @@ class Answer(BaseModel):
     decision: Decision
     reasoning: str = Field(description="2-4 plain sentences explaining the decision")
     payable_amount: str | None = Field(description="Limit or amount with the maths, or null")
+    conditions: list[str] = Field(
+        description="Every limit, sub-limit, co-payment or waiting period from the clauses "
+        "that applies, e.g. 'ICU max Rs.10,000/day'. Empty list if none."
+    )
     citations: list[Citation]
 
 
 class SourcedCitation(Citation):
     page: int  # added by us from the clause, not by the LLM
+
+
+class DroppedCitation(Citation):
+    reason: Literal["clause not given", "quote not in clause"]  # why the check threw it out
 
 
 class FinalAnswer(BaseModel):
@@ -31,5 +39,7 @@ class FinalAnswer(BaseModel):
     decision: Decision
     reasoning: str
     payable_amount: str | None
+    conditions: list[str] = []
     citations: list[SourcedCitation]
+    dropped: list[DroppedCitation] = []  # kept for debugging, never shown as evidence
     abstained: bool  # True = we don't trust the answer → human review
