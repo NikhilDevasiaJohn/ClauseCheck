@@ -222,3 +222,22 @@ PyTorch (~2 GB), so it's an optional `[ml]` extra that CI doesn't install. Impor
 loader means the rest of the package and the tests import fine without it. For a small, required
 library like `openai`, a normal top-of-file import is better: it's clearer and fails fast if something
 is missing. Tests avoid real API calls by injecting a fake LLM, not by hiding the import.
+
+## Chunking design choices
+
+**Q: Why use regex rules to chunk the policy when an LLM could understand the document?**
+A: My citation check depends on two things an LLM chunker can't promise: the exact policy wording and
+stable clause IDs. The answer step only keeps a citation if the quoted text is really inside the clause.
+If an LLM had rewritten even one word while chunking, a correct quote could fail the check, or I'd cite
+words the policy never said. Rules are also free, instant, the same on every run, and unit-testable.
+So I use the LLM where reasoning is needed (deciding coverage) and plain code where copying is needed.
+To support many formats later, I'd let an LLM detect the structure ("line 120 starts clause D.I.18")
+but still copy the text with code.
+
+**Q: Won't your regex chunker break on a PDF with a different layout?**
+A: Yes, it's tuned to one format, and I treat that as a known limitation. I picked Arogya Sanjeevani,
+an IRDAI-standardised product, so the section structure is the same across insurers; only the formatting
+differs. The plan for robustness is: (1) a safety check that falls back to paragraph chunking if too
+few clauses are found, so it never fails silently; (2) test a second insurer's PDF; (3) if needed,
+layout cues (font size, bold) or an LLM for structure only. I chose to finish the full pipeline end to
+end first, then harden it, instead of building for every format up front.

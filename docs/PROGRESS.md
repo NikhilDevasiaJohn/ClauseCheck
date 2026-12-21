@@ -18,17 +18,19 @@ Gate: a live URL answers policy questions with page citations.
 - 2026-12-14: Lambda Web Adapter 0.9.1 added to the Dockerfile (readiness path `/health`); installed `docker-buildx`; image built for `linux/amd64` with `--provenance=false`; ECR repo `clausecheck-api` (scan on push); image `3799984` pushed (57 MB compressed). PR #8 (squash title was the branch name, a lesson).
 - 2026-12-14: **🎉 Live on AWS.** IAM role `clausecheck-api-lambda-role` (trust policy in `infra/`, only `AWSLambdaBasicExecutionRole`); Lambda `clausecheck-api` (image, x86_64, 1024 MB, 30 s); public Function URL with both permissions scoped to the URL; log retention 14 days. `/health` returns 200. Cold start ≈ 5.2 s (init 4.2 s, billed), warm ≈ 0.56 s. Account concurrency limit is 10, so reserved concurrency isn't possible.
   URL: https://aj3tttpjdvagilsp2el67yz5jm0lwbrr.lambda-url.ap-southeast-2.on.aws/health
+- 2026-12-18: AWS account closed by mistake (reopenable until 18 Mar 2027); Bedrock quotas were 0. **2026-12-21: decided to build everything locally first, deploy on GCP later.**
+- PR #10: read the policy PDF in a notebook, compared BM25 / vectors / hybrid RRF / pieces / reranker.
+- PR #11: moved ingest (`pdf.py`, `chunker.py`, 230 clauses) and retrieval (`pieces.py`, `search.py`, `models.py`) into `src/`, fixed chunking bugs, golden set of 44 questions, `evals/run_retrieval_eval.py` (Hybrid+rerank: hit@1 27, hit@3 37, MRR 0.79).
+- `feat/answer`: answer step with GPT (`src/clausecheck/answer/`): structured output, citation check (quote must be inside the clause), abstain. Added `expected_decision` labels to the golden set (labels approved 2026-12-21).
 
 ## In progress
-- `feat/lambda-deploy`, **PR #9 open** (trust policy + docs). `docs/runbook-deploy.md` is complete (redeploy step: `aws lambda update-function-code`) but **uncommitted**.
+- `feat/answer`: `evals/run_answer_eval.py` (decision accuracy, citation hit, abstain accuracy). Code shown in chat; Nikhil types it.
 
 ## Next
-- Finish PR #9: commit the 3 docs files → push → merge.
-- Check Bedrock model access in ap-southeast-2.
-- Then Phase 1 proper: ingest one policy PDF (parse → chunk with page numbers) and a first `/ask` endpoint. **Add auth/throttling to the Function URL before any endpoint calls Bedrock.**
-- Later: Docker layer caching (install deps before copying `src/`); `docker build` step in CI; pytest `filterwarnings = error`; TestClient as a pytest fixture.
-- Stretch (late in the project): the same image on ECS Fargate + ALB with Terraform, record the demo video, `terraform destroy`.
+- Run the answer eval, look at the misses.
+- Fixes: stricter `partly_covered` prompt rule; add waiting-period/exclusion context (cataract missed its 24-month wait); claim input (sum insured + bill) for payable maths; abstain before GPT when rerank scores are low.
+- Later (robustness): test a second insurer's Arogya Sanjeevani PDF on the chunker; if it breaks, add a fallback chunker when too few clauses are found, then layout cues or LLM-for-structure (code still copies the text).
+- Later (deploy): GCP once the account is ready.
 
 ## Where I stopped last time
-- 2026-12-14: On `feat/lambda-deploy`, PR #9 open, CI was running. `docs/runbook-deploy.md` is complete but untracked. The API is live on Lambda.
-- Open explain-backs: shell-form vs exec-form `CMD` with `$PORT`; why a `main.py` change re-installs FastAPI in Docker; what uninstalling `httpx` with tests still passing proves.
+- 2026-12-21: On `feat/answer`. Golden labels approved. Next: type `evals/run_answer_eval.py`, then run it.
