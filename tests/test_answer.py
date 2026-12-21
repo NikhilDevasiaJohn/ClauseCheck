@@ -58,6 +58,13 @@ def test_tiny_quote_is_not_enough():
     assert answer_question("q", HITS, FakeLLM(make(cites=[("D.I.18", "excluded")]))).abstained
 
 
+def test_not_covered_without_an_exclusion_clause_becomes_needs_review():
+    hits = [Hit(1, Clause("C.I.title", "Coverage", 6, 6, "COVERAGE The covers listed below"))]
+    answer = make(decision="not_covered", cites=[("C.I.title", "COVERAGE The covers listed")])
+    result = answer_question("pet dog vet bills?", hits, FakeLLM(answer))
+    assert result.decision == "needs_review" and result.abstained
+
+
 def test_dropped_citations_are_kept_with_a_reason():
     cites = [("D.I.18", "fully covered"), ("Z.9", "Maternity Expenses")]
     result = answer_question("q", HITS, FakeLLM(make(cites=cites)))

@@ -33,6 +33,10 @@ class OpenAILLM:
         return response.output_parsed
 
 
+# Section D = Exclusions, Annexure A = lists of items the policy does not pay for
+EXCLUSION_PREFIXES = ("D.", "ANNEX-A.")
+
+
 def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("’", "'")).lower().strip()
 
@@ -67,7 +71,11 @@ def answer_question(question: str, hits: list[Hit], llm: LLM) -> FinalAnswer:
         else:
             dropped.append(DroppedCitation(**c.model_dump(), reason="quote not in clause"))
 
-    abstain = raw.decision == "needs_review" or not checked
+    # "not covered" must point at an exclusion; otherwise the policy just doesn't mention it
+    no_exclusion = raw.decision == "not_covered" and not any(
+        c.clause_id.startswith(EXCLUSION_PREFIXES) for c in checked
+    )
+    abstain = raw.decision == "needs_review" or not checked or no_exclusion
     decision = "needs_review" if abstain else raw.decision
     # rule in Python, not in the prompt: covered + any limit/wait/co-pay = partly covered
     if decision == "covered" and raw.conditions:
