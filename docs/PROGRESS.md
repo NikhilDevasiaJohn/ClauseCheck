@@ -23,14 +23,17 @@ Gate: a live URL answers policy questions with page citations.
 - PR #11: moved ingest (`pdf.py`, `chunker.py`, 230 clauses) and retrieval (`pieces.py`, `search.py`, `models.py`) into `src/`, fixed chunking bugs, golden set of 44 questions, `evals/run_retrieval_eval.py` (Hybrid+rerank: hit@1 27, hit@3 37, MRR 0.79).
 - `feat/answer`: answer step with GPT (`src/clausecheck/answer/`): structured output, citation check (quote must be inside the clause), abstain. Added `expected_decision` labels to the golden set (labels approved 2026-12-21).
 
+- 2026-12-21: answer eval `evals/run_answer_eval.py`. Baseline 20/34 decision, 30/40 citation, 38/44 abstain. Added `conditions` + Python rule (covered + condition → partly_covered), logged dropped citations, fixed the quote check (brackets, "...", spacing). Now **28/34, 36/40, 42/44**, 1 dropped citation.
+
 ## In progress
-- `feat/answer`: `evals/run_answer_eval.py` (decision accuracy, citation hit, abstain accuracy). Code shown in chat; Nikhil types it.
+- `feat/answer`: commit the eval + fixes, open the PR.
 
 ## Next
-- Run the answer eval, look at the misses.
-- Fixes: stricter `partly_covered` prompt rule; add waiting-period/exclusion context (cataract missed its 24-month wait); claim input (sum insured + bill) for payable maths; abstain before GPT when rerank scores are low.
+- Remaining misses: q015/q016/q018 flip to partly_covered (conditions too broad, or relabel?); q014/q020 label ambiguity; q005/q009 cite the definition, not the rule; q007 cumulative bonus sits in `C.II.title` (chunking); q037 baby delivery (retrieval); q043 pet → not_covered.
+- Set temperature=0 so runs are comparable.
+- Fixes: add waiting-period/exclusion context (cataract missed its 24-month wait); claim input (sum insured + bill) for payable maths; abstain before GPT when rerank scores are low.
 - Later (robustness): test a second insurer's Arogya Sanjeevani PDF on the chunker; if it breaks, add a fallback chunker when too few clauses are found, then layout cues or LLM-for-structure (code still copies the text).
 - Later (deploy): GCP once the account is ready.
 
 ## Where I stopped last time
-- 2026-12-21: On `feat/answer`. Golden labels approved. Next: type `evals/run_answer_eval.py`, then run it.
+- 2026-12-21: On `feat/answer`. Answer eval at 28/34, 36/40, 42/44. Next: commit + PR, then the remaining misses.

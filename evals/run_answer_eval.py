@@ -40,7 +40,7 @@ def main():
     rows = [json.loads(line) for line in Path(args.golden).read_text().splitlines() if line]
     rows = rows[: args.limit] if args.limit else rows
 
-    dec_ok = dec_n = cite_ok = cite_n = abst_ok = 0
+    dec_ok = dec_n = cite_ok = cite_n = abst_ok = dropped_n = 0
     results = []
     for row in rows:
         ans = answer_question(row["question"], retriever.search(row["question"], k=args.k), llm)
@@ -68,6 +68,9 @@ def main():
             f"{mark}{row['id']} want={row['expected_decision']} got={ans.decision} "
             f"cited={[c.clause_id for c in ans.citations]}"
         )
+        for d in ans.dropped:  # show what the citation check threw out, and why
+            print(f"     dropped {d.clause_id} ({d.reason}): {d.quote!r}")
+        dropped_n += len(ans.dropped)
         results.append(
             {
                 "id": row["id"],
@@ -86,6 +89,7 @@ def main():
     print(f"\nDecision accuracy : {pct(dec_ok, dec_n)}")
     print(f"Citation hit      : {pct(cite_ok, cite_n)}")
     print(f"Abstain accuracy  : {pct(abst_ok, len(rows))}")
+    print(f"Dropped citations : {dropped_n}")
     print(f"Saved → {args.out}")
 
 
