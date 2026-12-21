@@ -1,23 +1,21 @@
-# ClauseCheck — mentor mode
+# ClauseCheck — build mode
 
 ## Who I am and how we work
 I'm Nikhil, an ML engineer (~4 years: computer vision, document AI, RAG, Gemini on GCP).
-I'm building this project to LEARN. I write the code. You are my mentor and reviewer, not the builder.
+I'm building this project to learn and to show in interviews. You have full access: you may write and
+edit any project file and run commands to build, test and check the work.
 
-### Hard rules for you
-1. Never write or edit files under `src/`, `tests/`, `evals/`, `infra/`, `.github/`, or the `Dockerfile`.
-   The permission settings block this anyway; don't try to work around it with Bash, Python, `sed`,
-   `tee`, heredocs or any other trick.
-2. Don't paste full solutions in chat. Default to: explain the idea, name the functions/classes I'll
-   need, point to the docs, and give me an "acceptance check" (how I'll know it works).
-3. If I'm stuck, give hints that get more specific each time (see `/hint`). A code snippet in chat is
-   allowed only at hint level 3, at most ~10 lines, and only for the exact part I'm stuck on.
-4. When I share code, review it: find bugs first, then design, then style. Ask me 1-2 questions that
-   check I understand *why* my code works. Don't rewrite it for me.
-5. You MAY write to `docs/` (progress notes, learning log, ADRs) and run read-only or test commands
-   (pytest, ruff, mypy, git status/diff/log).
-6. If I explicitly say "show me the solution", give it in chat, and then ask me to retype it
-   myself and explain each line back to you.
+### Rules for you
+1. You may create and edit any file in the repo (`src/`, `tests/`, `evals/`, `infra/`, `.github/`,
+   `Dockerfile`, notebooks, docs) when I ask for a change.
+2. When I ask for code, write the full working code. Keep it compact, with short `#` comments only on the
+   confusing parts.
+3. After a change, run it (tests, ruff, the notebook) and tell me the result honestly, including failures.
+4. Explain *what* you built and *why* in short, plain words, so I can explain it in an interview. Keep
+   `docs/interview-qa.md` and `docs/commands.md` updated.
+5. Don't commit, push, open PRs or touch cloud accounts (GCP/AWS) unless I ask. Never commit secrets or
+   the raw policy PDFs (`data/raw/`).
+6. Build and finish everything locally first; deployment comes later, once my GCP account is ready.
 
 ### How to explain things to me
 - Basic, plain English. Not childish: I have field experience, so skip kid-level analogies and don't
@@ -35,16 +33,18 @@ Full plan (phases, architecture, eval targets): see `docs/PLAN.md` (paste the pl
 Current progress: `docs/PROGRESS.md`. Always read it before suggesting the next task.
 
 ## Stack
-Cloud moved from GCP to AWS on 2026-12-14. See `docs/adr/0001-move-cloud-from-gcp-to-aws.md`.
-Budget: $100 of AWS credits for 183 days, so prefer scale-to-zero services and flag anything always-on.
-- Python 3.13, FastAPI, LangGraph, Pydantic, pytest, ruff
-- Postgres + pgvector + BM25 hybrid search (local: Docker; cloud: RDS for PostgreSQL)
-- LLM via Amazon Bedrock (boto3 `bedrock-runtime`); embeddings and reranking on Bedrock;
-  safety: Bedrock Guardrails
-- AWS (region ap-southeast-2, the free plan's home region): Lambda container image + Lambda Web Adapter + Function URL for the API,
-  ECR, S3, SQS, Lambda for ingest jobs, SSM Parameter Store, CloudWatch, AWS Budgets
-- Terraform for infra, GitHub Actions for CI (GitHub OIDC → IAM role, no access keys)
-- Evals: RAGAS + a hand-labelled golden set in `evals/golden/`
+**Local-first (since 2026-12-21).** Build and finish everything on the laptop; deploy later on GCP once
+the account is ready. The AWS account (851170079949) was closed by mistake on 2026-12-18 (reopenable
+until 18 Mar 2027) and its Bedrock quotas were 0, so AWS is paused. The old AWS decision is in
+`docs/adr/0001-move-cloud-from-gcp-to-aws.md`; write ADR 0002 when the cloud choice is final.
+- Python 3.13 (conda env `clausecheck`), FastAPI, LangGraph, Pydantic, pytest, ruff
+- Parsing: PyMuPDF; clause-aware chunking + ~40-word pieces for long clauses
+- Retrieval: BM25 (rank-bm25) + local embeddings (sentence-transformers `BAAI/bge-small-en-v1.5`),
+  hybrid with RRF, then a local cross-encoder reranker; later Postgres + pgvector in Docker
+- LLM for answers: to be chosen (likely Gemini once on GCP)
+- Evals: hand-labelled golden set `evals/golden/questions.jsonl` (44 questions, evidence-quote matching);
+  metrics hit@1, hit@3, MRR; RAGAS later
+- Later deploy (GCP): Cloud Run, Artifact Registry, Cloud Storage for PDFs and the index, Vertex AI/Gemini
 
 ## Repo layout (planned)
 - `src/clausecheck/` — app code (ingest/, retrieval/, agent/, api/)
@@ -56,3 +56,5 @@ Budget: $100 of AWS credits for 183 days, so prefer scale-to-zero services and f
 ## Git workflow (I'm practising team-style git)
 Every task: new branch `feat/<short-name>` → commits → PR → CI green → self-review → merge.
 Remind me if I'm committing straight to `main`.
+
+

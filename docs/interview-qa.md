@@ -120,3 +120,77 @@ is a cost attack waiting to happen.
 **Q: Why did you move from GCP to AWS mid-project?**
 A: I lost access to GCP. Because the app is a plain container with a clean API, the move was mostly a
 service-mapping exercise, which I recorded in an ADR (architecture decision record).
+
+## Document parsing and retrieval (RAG)
+
+**Q: How did you turn a policy PDF into searchable pieces?**
+A: Parse → clean → flatten → chunk. PyMuPDF reads each page's text, and I keep 1-based page numbers.
+I strip the repeated 3-line header (noise that would pollute every chunk) and check for footers. Then
+I flatten everything into one list of `(page, line)` pairs, so a clause can cross a page break and
+still remember where it started. Finally I chunk on the policy's own numbering.
+
+**Q: Why clause-aware chunking instead of fixed-size chunks (e.g. 500 tokens)?**
+A: Fixed-size chunks cut clauses in half and mix unrelated clauses together, so a retrieved chunk
+can't be cited cleanly. Splitting on the document's structure (`N.` starts a clause, `X. TITLE`
+starts a section) gives one chunk per clause, with an ID like `B.51` and `page_start`/`page_end`. That
+maps directly to a citation, "page 5, clause B.51". Clause 51 started on page 5 and ended on page 6, and
+flattening with page numbers handled that.
+
+**Q: Why do your clause IDs include the section letter (B.51, not 51)?**
+A: Numbering restarts in each section (Definitions 1, 2, 3… then Exclusions 1, 2, 3…), so "51" alone is
+ambiguous. Section + number is unique and matches how a human would cite the policy.
+
+**Q: Is BM25 vector search?**
+A: No. BM25 is lexical (keyword) ranking: term frequency weighted by inverse document frequency, so rare
+words like "cataract" count more than "the". It can be described as sparse vectors, but "vector
+search" usually means dense embeddings that match meaning rather than exact words.
+
+**Q: Why hybrid search (BM25 + embeddings) for ClauseCheck?**
+A: Policy text has exact legal terms ("Sub-limit", "Pre-Existing Disease", "30 days") that BM25 matches
+precisely, while users ask in everyday words ("eye lens surgery" for cataract) that only embeddings
+catch. Each fails where the other is strong, so I combine both rankings (e.g. reciprocal rank fusion)
+and then rerank. I tested BM25 alone first to see its failure modes on real questions before adding
+embeddings, rather than assuming.
+
+**Q: What went wrong when you tested BM25 alone, and what did you learn?**
+A: On 3 test questions, BM25 got the right clause in the top 3 for "room rent limit" (but ranked the
+*definition* of room rent above the actual 2%-of-sum-insured limit), found cataract only at rank 3,
+and missed the pre-existing-disease waiting period entirely, returning "Renewal" and "Portability".
+Two causes: (1) keyword overlap isn't meaning, and (2) some chunks were huge (whole section intros of
+thousands of characters), so they matched many words and won unfairly. The fixes are finer chunking
+of sub-sections and adding embeddings, then measuring again with a golden set instead of eyeballing.
+
+**Q: Have you hit a cloud limit that wasn't a code bug? How did you debug it?**
+A: Yes. My first Bedrock embedding call (Titan Text Embeddings V2 in Sydney) failed with
+`ValidationException: Operation not allowed`. The code, login and region were fine, and the model was
+listed in the region. Service Quotas showed the cause: on-demand requests per minute were 0 (AWS default
+6,000) and tokens per minute were 0 (default 300,000), both marked "Not adjustable". New and free-plan
+accounts are often held at 0 as an anti-fraud control. So I switched to local embeddings
+(sentence-transformers) so development wasn't blocked, and the fix on AWS's side is a support case.
+The lesson: credits (money), quotas (allowed usage) and IAM permissions (who may call) are three
+separate things, and each can block you on its own.
+
+**Q: You compared BM25, vector and hybrid search. What did you find?**
+A: On 10 hand-labelled questions (hit@3 / MRR): BM25 7/10, 0.55; vector (bge-small, local) 6/10, 0.52;
+hybrid with reciprocal rank fusion 7/10, 0.56. They fail on different questions: BM25 can't connect
+"an old illness I already had" to "pre-existing disease", while vectors miss exact-limit questions such
+as "room rent limit". The bigger problem was chunking: one long clause mixed room rent, ICU, cataract and
+ambulance, so its single vector was a blurry average. Splitting long clauses into ~40-word overlapping
+pieces, and scoring each clause by its best piece, raised hybrid MRR to 0.61. The citation stays at
+clause level. With only 10 questions that difference is within noise, so the next steps are a bigger
+golden set and a cross-encoder reranker on the top 20.
+
+**Q: Why reciprocal rank fusion instead of adding the scores?**
+A: BM25 scores (around 0–15) and cosine similarities (around 0.6–0.9) are on different scales, so adding
+them lets one method dominate. RRF uses only each method's rank: score = Σ 1/(60 + rank). It needs no
+tuning or normalisation and is the usual default for hybrid search.
+
+**Q: How did you build your retrieval golden set, and what did it show?**
+A: 44 hand-checked questions across 7 types (limits, waiting periods, coverage, exclusions, definitions,
+everyday-words paraphrases, and 4 out-of-scope questions that should make the system abstain). Each gold
+answer stores the clause ID, the page and a short **evidence quote**. The scorer checks whether a
+retrieved chunk *contains* the quote instead of comparing IDs, so the labels keep working when chunking
+changes the IDs. Results on the 40 answerable questions (hit@3 / MRR): BM25 26/40, 0.52; vector 27/40,
+0.60; hybrid 30/40, 0.65. Splitting long clauses into ~40-word pieces gave the biggest jump (hybrid
+35/40, 0.76; exclusions went from 4/9 to 9/9), because one chunk held 15 different exclusions. The
+lesson: chunking mattered more than the choice of retriever, and I only saw that once I had a real eval.

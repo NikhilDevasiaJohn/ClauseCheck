@@ -19,3 +19,9 @@ build/
 .vscode/
 .idea/
 .DS_Store
+
+# Data (PDFs are large and are downloaded, not committed)
+data/raw/
+
+# Jupyter
+.ipynb_checkpoints/
