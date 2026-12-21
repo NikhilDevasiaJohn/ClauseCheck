@@ -19,8 +19,12 @@ class Answer(BaseModel):
     reasoning: str = Field(description="2-4 plain sentences explaining the decision")
     payable_amount: str | None = Field(description="Limit or amount with the maths, or null")
     conditions: list[str] = Field(
-        description="Every limit, sub-limit, co-payment or waiting period from the clauses "
-        "that applies, e.g. 'ICU max Rs.10,000/day'. Empty list if none."
+        description="Only limits that pay LESS than the full sum insured: a money cap or "
+        "sub-limit, a co-payment, a waiting period, or a time window, e.g. 'ICU max "
+        "Rs.10,000/day' or 'only 30 days before admission'. NOT 'up to the sum insured' and "
+        "NOT general eligibility rules (must be inpatient, hospital must qualify, claim must "
+        "be admissible). "
+        "Empty list if none."
     )
     citations: list[Citation]
 

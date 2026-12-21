@@ -25,6 +25,8 @@ Gate: a live URL answers policy questions with page citations.
 
 - 2026-12-21: answer eval `evals/run_answer_eval.py`. Baseline 20/34 decision, 30/40 citation, 38/44 abstain. Added `conditions` + Python rule (covered + condition → partly_covered), logged dropped citations, fixed the quote check (brackets, "...", spacing). Now **28/34, 36/40, 42/44**, 1 dropped citation.
 
+- 2026-12-21: temperature 0 (PR #14). Golden cleanup: rewrote q014/q020, relabelled q015/q016 (time window = partly_covered), narrowed `conditions` (not 'up to sum insured', not eligibility rules). Eval: **29/34 decision, 35/40 citation, 41/44 abstain**.
+
 ## In progress
 - `feat/answer`: commit the eval + fixes, open the PR.
 
@@ -36,4 +38,4 @@ Gate: a live URL answers policy questions with page citations.
 - Later (deploy): GCP once the account is ready.
 
 ## Where I stopped last time
-- 2026-12-21: On `feat/answer`. Answer eval at 28/34, 36/40, 42/44. Next: commit + PR, then the remaining misses.
+- 2026-12-21: On `feat/golden-cleanup`, eval 29/34, 35/40, 41/44. Next: abstain on out-of-scope questions (pet, car) before calling GPT.
