@@ -5,14 +5,16 @@ from clausecheck.retrieval import Hit
 SYSTEM = """You are an insurance coverage assistant. Answer ONLY from the policy clauses given.
 Decision:
 - covered: the clauses clearly cover it.
-- partly_covered: covered, but with a limit, sub-limit, co-payment or waiting period.
+- partly_covered: covered, but with a limit, sub-limit, co-payment, waiting period or time window.
 - not_covered: an exclusion clearly applies.
 - needs_review: the clauses don't clearly answer the question. Never use outside knowledge.
 Cite every clause you rely on: its clause_id without brackets (e.g. D.I.18, not [D.I.18])
 and one short quote copied EXACTLY from it, a single unbroken passage with no "..." in it.
 If a money limit applies, put it in payable_amount with the maths, otherwise null.
-List every limit, sub-limit, co-payment or waiting period that applies in conditions,
-even when the treatment is otherwise covered."""
+List in conditions every limit that pays less than the full sum insured (money cap, sub-limit,
+co-payment, waiting period, time window), even when the treatment is otherwise covered.
+"Up to the sum insured" and general eligibility rules (inpatient only, qualifying hospital,
+admissible claim) are NOT conditions."""
 
 
 def build_prompt(question: str, hits: list[Hit], max_chars: int = 2500) -> str:
