@@ -24,7 +24,11 @@ class OpenAILLM:
     def ask(self, system: str, prompt: str) -> Answer:
         # structured output: the reply is parsed straight into our Answer model
         response = self.client.responses.parse(
-            model=self.model, instructions=system, input=prompt, text_format=Answer
+            model=self.model,
+            instructions=system,
+            input=prompt,
+            text_format=Answer,
+            temperature=0,
         )
         return response.output_parsed
 
