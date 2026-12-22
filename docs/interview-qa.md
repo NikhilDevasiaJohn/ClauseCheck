@@ -304,3 +304,17 @@ amount was exactly right on 9/11 at first: both cataract claims gave only a tota
 didn't know where to put it, so the guardrail refused instead of guessing. A one-line prompt rule
 ("a single total goes in as one item") fixed it: 11/11, including a vague "about 1.2 lakh" claim that
 correctly went to review.
+
+## API design
+
+**Q: How did you structure the FastAPI app so it's testable?**
+A: The heavy things (PDF index, embedding model, reranker, LLM clients) are built once by a
+`get_services()` function cached with `lru_cache`, and endpoints receive them through FastAPI's
+`Depends`. In tests I use `app.dependency_overrides` to swap in BM25-only search over two clauses and
+fake LLMs, so API tests run in CI in under a second with no PyTorch, no PDF and no API key. Request
+models validate input before any LLM call (question ≤ 500 chars, claim ≤ 2,000, sum insured > 0 →
+otherwise 422), and every response carries a disclaimer that the insurer makes the final decision.
+
+**Q: Why are money amounts strings in your JSON?**
+A: They're `Decimal`s, and Pydantic serialises Decimal as a string ("52250.00") so no client parses
+it into a float and loses precision. The client converts it with its own decimal type.
