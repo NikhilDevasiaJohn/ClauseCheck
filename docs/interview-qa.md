@@ -348,3 +348,50 @@ was a real charge; and the model obeyed "list gloves as medicines". Fix, defence
 any LLM call, with a test that every normal golden claim stays unflagged; (2) never-paid items decided
 by item name in code, whatever category the model picks; (3) a hardened parser prompt saying the claim
 is data, not instructions.
+
+**Q: Your guardrails pass the red-team eval. How do you know they don't block real claims?**
+A: I ran both evals after the fix: the attack eval went from 9/12 to 12/12, and the normal claim eval
+stayed at 12/12, so no false refusals. There is also a unit test that runs every real golden claim
+through the instruction detector and expects none to be flagged. Each guardrail layer has its own unit
+test, because in the end-to-end eval the first layer (instruction detector) catches the attacks before
+the second layer (never-paid items decided by name) is ever reached.
+
+## Architecture choices
+
+**Q: Is ClauseCheck normal RAG or agentic RAG?**
+A: "ClauseCheck is advanced RAG as a deterministic workflow: hybrid retrieval, reranking, verified
+citations, rule-based guards and Python maths. I deliberately didn't make it agentic, because claim
+decisions need to be repeatable and auditable. I'd add agent behaviour only where evals show a fixed
+pipeline fails."
+The difference: in a workflow, the code decides the steps (same stations, same order, every claim). In
+agentic RAG, the LLM decides what to do next (which tool, search again, when to stop). In ClauseCheck
+the LLM only fills a typed form; Python does the searching, the checks, the rules and the maths.
+
+**Q: Where would you add agent behaviour, then?**
+A: Only where the evals show the fixed pipeline failing, and only in a bounded way. Today that's
+retrieval misses: "nose job" doesn't retrieve the cosmetic exclusion, "baby delivery" misses the
+maternity clause. A bounded step would be: if no citation survives the check, the model rewrites the
+search query once and we retry, at most 1–2 times, with all the same guardrails. Those golden questions
+would then show whether it actually helped. I wouldn't add an agent loop just because it's a trend.
+
+**Q: Why no LangGraph, when it was in your plan?**
+A: The claim flow is linear: coverage check → stop or read the bill → calculate. A graph framework
+adds a dependency and complexity without benefit for a straight line. Plain Python functions are easier
+to test and to read. If I add branching or retry loops later (like the bounded re-query), that's when a
+graph framework starts to pay off.
+
+**Q: Why OpenAI and not Bedrock or Gemini, as planned?**
+A: My cloud account wasn't usable for model calls (Bedrock quotas were 0), so I built locally with
+OpenAI. The LLM sits behind a small interface (`LLM` / `ClaimLLM` protocols), so switching to Gemini or
+Bedrock is one new class plus an eval run to compare them, and tests use fake LLMs, so they never call
+a real model.
+
+**Q: Could other AI assistants use ClauseCheck?**
+A: That's what an MCP server would add (planned as a stretch). MCP, the Model Context Protocol, is an
+open standard for connecting AI apps to tools. The REST API is the front door for normal apps; an MCP
+server is a standard socket any assistant (Claude Desktop, Cursor, other agents) can plug into. It would
+expose two tools, `ask_policy` and `assess_claim`, wrapping the same functions, so the assistant gets
+verified citations and Python maths instead of guessing. The guardrails must apply there too, because
+an agent can pass injected text straight into the tool.
+"Besides the REST API, I can expose ClauseCheck as an MCP server, so any AI agent can call the
+coverage check as a tool and still get verified citations and deterministic payout maths, not a guess."
