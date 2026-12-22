@@ -10,6 +10,7 @@ from clausecheck.claims.calculator import PolicyTerms, Step
 from clausecheck.claims.parser import ClaimLLM, assess_claim
 from clausecheck.ingest import Clause
 from clausecheck.retrieval import Hit, Retriever
+from clausecheck.safety import find_instructions
 
 # This policy's main promise: "we pay hospitalisation for any illness or injury".
 # Policy-specific, like PolicyTerms: becomes a per-policy setting when we support other PDFs.
@@ -50,6 +51,11 @@ def assess_full(
     claim_llm: ClaimLLM,
     si_left: Decimal | None = None,
 ) -> ClaimAssessment:
+    # 0) guardrail: text that gives the system orders goes to a human, before any LLM call
+    if hit := find_instructions(treatment) or find_instructions(bill_text):
+        why = f"The claim text contains instructions to the system ('{hit}'), so a human checks it."
+        return ClaimAssessment(decision="needs_review", reasoning=why)
+
     # 1) coverage, with verified citations (same pipeline as /ask)
     # GPT expected every illness to be listed by name; health policies cover all illness by
     # default and only name what is excluded, so we say that explicitly
