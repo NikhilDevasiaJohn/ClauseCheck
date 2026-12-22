@@ -318,3 +318,16 @@ otherwise 422), and every response carries a disclaimer that the insurer makes t
 **Q: Why are money amounts strings in your JSON?**
 A: They're `Decimal`s, and Pydantic serialises Decimal as a string ("52250.00") so no client parses
 it into a float and loses precision. The client converts it with its own decimal type.
+
+**Q: How does /assess-claim decide coverage before paying?**
+A: Two steps. First a coverage check with verified citations ("Is <treatment> covered?"); if the
+answer is not_covered or needs_review, it stops with no payout. Only if it's covered does it read the
+bill and run the calculator. My first version got 8/12 golden claims: GPT said needs_review for food
+poisoning, angioplasty and robotic surgery because "the policy doesn't list them", and missed the
+maternity exclusion because search never retrieved it. Two causes: (1) the model didn't know that a
+health policy covers any illness by default and only names exclusions; (2) one query wording wasn't
+enough for retrieval. I measured retrieval offline first: three query wordings combined found the
+deciding clause in 7 of 8 claims, and always including the core cover clause (C.I.1) covered the
+last one. Adding the coverage rule to the question took it to 12/12, including maternity correctly
+refused with clause D.I.18. The core-clause ID is policy-specific, so it becomes per-policy config
+when I support other insurers.

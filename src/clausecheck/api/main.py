@@ -1,4 +1,4 @@
-"""HTTP API: /health, /ask (policy questions), /assess-claim (claim → payout)."""
+"""HTTP API: /health, /ask (policy questions), /assess-claim (coverage check → payout)."""
 
 import os
 from dataclasses import dataclass
@@ -14,8 +14,9 @@ from pydantic import BaseModel, Field
 from clausecheck import __version__
 from clausecheck.answer.answerer import LLM, OpenAILLM, answer_question
 from clausecheck.answer.schema import FinalAnswer
+from clausecheck.claims.assess import ClaimAssessment, assess_full
 from clausecheck.claims.calculator import PolicyTerms
-from clausecheck.claims.parser import ClaimLLM, OpenAIClaimLLM, assess_claim
+from clausecheck.claims.parser import ClaimLLM, OpenAIClaimLLM
 from clausecheck.ingest import load_clauses
 from clausecheck.retrieval import Retriever
 
@@ -55,23 +56,14 @@ class AskResponse(BaseModel):
 
 
 class ClaimRequest(BaseModel):
+    treatment: str = Field(min_length=3, max_length=200)  # e.g. "appendix surgery"
     claim: str = Field(min_length=10, max_length=2000)
     sum_insured: Decimal = Field(gt=0, le=10_000_000)
     sum_insured_left: Decimal | None = Field(default=None, ge=0)
 
 
-class StepOut(BaseModel):
-    what: str
-    amount: Decimal
-    clause_id: str
-
-
 class ClaimResponse(BaseModel):
-    needs_review: bool
-    reason: str | None = None
-    claimed: Decimal | None = None
-    payable: Decimal | None = None
-    steps: list[StepOut] = []
+    assessment: ClaimAssessment
     disclaimer: str = DISCLAIMER
 
 
@@ -88,10 +80,13 @@ def ask(req: AskRequest, services: ServicesDep) -> AskResponse:
 
 @app.post("/assess-claim")
 def assess(req: ClaimRequest, services: ServicesDep) -> ClaimResponse:
-    terms = PolicyTerms(sum_insured=req.sum_insured)
-    result = assess_claim(req.claim, terms, services.claim_llm, req.sum_insured_left)
-    if result.needs_review:
-        return ClaimResponse(needs_review=True, reason=result.reason)
-    p = result.payout
-    steps = [StepOut(what=s.what, amount=s.amount, clause_id=s.clause_id) for s in p.steps]
-    return ClaimResponse(needs_review=False, claimed=p.claimed, payable=p.payable, steps=steps)
+    assessment = assess_full(
+        req.treatment,
+        req.claim,
+        PolicyTerms(sum_insured=req.sum_insured),
+        services.retriever,
+        services.answer_llm,
+        services.claim_llm,
+        req.sum_insured_left,
+    )
+    return ClaimResponse(assessment=assessment)
