@@ -33,6 +33,8 @@ Gate: a live URL answers policy questions with page citations.
 
 - 2026-12-22: PR #19 API (`/ask`, `/assess-claim`). `feat/coverage-check`: `/assess-claim` checks coverage first (multi-query search + core cover clause C.I.1 + coverage rule), then calculates. Claim eval **12/12** incl. maternity → not_covered (D.I.18).
 
+- 2026-12-22: PR #20 coverage check before payout (claim eval 12/12). PR #21 red-team eval `evals/run_attack_eval.py` (12 attacks; first run 9/12: fake ₹10 lakh total and 'gloves as medicines' worked) + guardrails: instruction detector `safety.py`, non-payable by item name, hardened parser prompt. Claim eval still 12/12.
+
 ## In progress
 - `feat/claim-calculator`: `src/clausecheck/claims/calculator.py` (room/ICU caps, proportional deduction, ambulance, cataract, modern treatment, SI cap, 5% co-pay; Decimal; each step cites a clause), 8 hand-worked tests.
 - `feat/answer`: commit the eval + fixes, open the PR.
