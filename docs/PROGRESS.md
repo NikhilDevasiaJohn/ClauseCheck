@@ -31,6 +31,8 @@ Gate: a live URL answers policy questions with page citations.
 
 - 2026-12-21: PR #17 claim calculator. `feat/claim-parser`: GPT fills a typed bill, Python checks every number is in the text, calculator computes. Golden claims `evals/golden/claims.jsonl` (11, hand-worked): **11/11 exact payable**.
 
+- 2026-12-22: PR #19 API (`/ask`, `/assess-claim`). `feat/coverage-check`: `/assess-claim` checks coverage first (multi-query search + core cover clause C.I.1 + coverage rule), then calculates. Claim eval **12/12** incl. maternity → not_covered (D.I.18).
+
 ## In progress
 - `feat/claim-calculator`: `src/clausecheck/claims/calculator.py` (room/ICU caps, proportional deduction, ambulance, cataract, modern treatment, SI cap, 5% co-pay; Decimal; each step cites a clause), 8 hand-worked tests.
 - `feat/answer`: commit the eval + fixes, open the PR.
