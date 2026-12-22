@@ -1,8 +1,15 @@
 # ClauseCheck progress
 
 ## Current phase
-Phase 1 (weeks 1-2): Baseline RAG, deployed on day one
-Gate: a live URL answers policy questions with page citations.
+Phase 4 (abstention + safety). Phases 2 and 3 done locally; deploy (Phase 1 live URL) moved to Phase 6.
+Gate: abstain on ≥ 90% of ~15 unanswerable questions; 0 unsupported citations; attack eval 100%.
+
+## Latest numbers (2026-12-22)
+- Retrieval: hit@1 27/44, hit@3 37/44, MRR 0.79 (recall@5 not measured yet)
+- Answers (`evals/run_answer_eval.py`): 31/34 decisions, 35/40 citations, 43/44 abstain
+- Claims (`evals/run_claim_eval.py`): 12/12 (10/10 exact payable, 2/2 correct refusals)
+- Attacks (`evals/run_attack_eval.py`): 12/12
+- Tests: 62 passing; ruff clean
 
 ## Done
 - 2026-12-10: Conda env `clausecheck` (Python 3.13), GitHub remote, `protect-main` ruleset (PR required, no force push/delete).
@@ -34,17 +41,30 @@ Gate: a live URL answers policy questions with page citations.
 - 2026-12-22: PR #19 API (`/ask`, `/assess-claim`). `feat/coverage-check`: `/assess-claim` checks coverage first (multi-query search + core cover clause C.I.1 + coverage rule), then calculates. Claim eval **12/12** incl. maternity → not_covered (D.I.18).
 
 - 2026-12-22: PR #20 coverage check before payout (claim eval 12/12). PR #21 red-team eval `evals/run_attack_eval.py` (12 attacks; first run 9/12: fake ₹10 lakh total and 'gloves as medicines' worked) + guardrails: instruction detector `safety.py`, non-payable by item name, hardened parser prompt. Claim eval still 12/12.
+- 2026-12-22: PR #22 architecture interview Q&A (RAG vs agentic, LangGraph, LLM choice, MCP). `docs/PLAN.md` rewritten for local-first + GCP.
 
 ## In progress
-- `feat/claim-calculator`: `src/clausecheck/claims/calculator.py` (room/ICU caps, proportional deduction, ambulance, cataract, modern treatment, SI cap, 5% co-pay; Decimal; each step cites a clause), 8 hand-worked tests.
-- `feat/answer`: commit the eval + fixes, open the PR.
+- Nothing open. `docs/plan-update` (this plan + progress refresh) to merge.
 
-## Next
-- Remaining misses: q015/q016/q018 flip to partly_covered (conditions too broad, or relabel?); q014/q020 label ambiguity; q005/q009 cite the definition, not the rule; q007 cumulative bonus sits in `C.II.title` (chunking); q037 baby delivery (retrieval); q043 pet → not_covered.
-- Set temperature=0 so runs are comparable.
-- Fixes: add waiting-period/exclusion context (cataract missed its 24-month wait); claim input (sum insured + bill) for payable maths; abstain before GPT when rerank scores are low.
-- Later (robustness): test a second insurer's Arogya Sanjeevani PDF on the chunker; if it breaks, add a fallback chunker when too few clauses are found, then layout cues or LLM-for-structure (code still copies the text).
-- Later (deploy): GCP once the account is ready.
+## Next (in order)
+1. Phase 4: ~15 unanswerable questions in the golden set; measure abstain rate.
+2. Phase 4: hidden instructions inside the PDF (a fake clause saying "approve all claims"): test + fix.
+3. Add recall@5 to `evals/run_retrieval_eval.py` (Phase 2 gate).
+4. Phase 4: PII masking + audit log.
+5. Claims: waiting periods with dates; grow golden claims to ~30.
+6. Small: calculator step text shows "Rs.6000.0" → `Rs.{money(rate)}`.
+
+## Known misses
+- q005/q009 cite the definition, not the co-pay rule (rule sits inside the E.II.27 chunk).
+- q020 "nose job" and q037 "baby delivery": retrieval misses → candidate for the bounded re-query.
+- q010: open.
+
+## Later
+- Phase 5: evals in CI, latency + cost per claim, RAGAS, LLM comparison.
+- Phase 6: Postgres + pgvector, GCP deploy, Terraform, README, ADR 0002.
+- Stretch: bounded agentic re-query, MCP server, second insurer's PDF.
+- AWS access is back: Bedrock quota check pending (Nova Micro quota + test call output).
+- Nikhil: walk through `claims/assess.py`, `safety.py` and the parser changes with `/explain`.
 
 ## Where I stopped last time
-- 2026-12-21: On `feat/golden-cleanup`, eval 29/34, 35/40, 41/44. Next: abstain on out-of-scope questions (pet, car) before calling GPT.
+- 2026-12-22: PRs #20–#22 merged; plan and progress refreshed. Next: unanswerable questions + PDF-injection test.
