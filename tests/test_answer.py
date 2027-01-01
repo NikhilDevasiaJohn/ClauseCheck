@@ -65,6 +65,17 @@ def test_not_covered_without_an_exclusion_clause_becomes_needs_review():
     assert result.decision == "needs_review" and result.abstained
 
 
+def test_exclusion_section_heading_is_not_an_exclusion():
+    # eval q055: "gym membership" → not_covered citing only the Exclusions heading
+    text = "D. EXCLUSIONS The Company shall not be liable to make any payment in respect of:"
+    hits = [Hit(1, Clause("D.title", "Exclusions", 9, 9, text))]
+    answer = make(
+        decision="not_covered", cites=[("D.title", "shall not be liable to make any payment")]
+    )
+    result = answer_question("gym membership?", hits, FakeLLM(answer))
+    assert result.decision == "needs_review" and result.abstained
+
+
 def test_dropped_citations_are_kept_with_a_reason():
     cites = [("D.I.18", "fully covered"), ("Z.9", "Maternity Expenses")]
     result = answer_question("q", HITS, FakeLLM(make(cites=cites)))

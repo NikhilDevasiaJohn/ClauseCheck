@@ -35,6 +35,13 @@ class OpenAILLM:
 
 # Section D = Exclusions, Annexure A = lists of items the policy does not pay for
 EXCLUSION_PREFIXES = ("D.", "ANNEX-A.")
+# Section headings ("D. EXCLUSIONS The Company shall not be liable ... in respect of:") name
+# nothing: the model cited D.title to call gym fees "not covered" (eval q055), so they don't count.
+EXCLUSION_HEADINGS = ("D.title", "D.I.title", "D.II.title", "ANNEX-A.title")
+
+
+def _is_exclusion(clause_id: str) -> bool:
+    return clause_id.startswith(EXCLUSION_PREFIXES) and clause_id not in EXCLUSION_HEADINGS
 
 
 def _norm(text: str) -> str:
@@ -73,7 +80,7 @@ def answer_question(question: str, hits: list[Hit], llm: LLM) -> FinalAnswer:
 
     # "not covered" must point at an exclusion; otherwise the policy just doesn't mention it
     no_exclusion = raw.decision == "not_covered" and not any(
-        c.clause_id.startswith(EXCLUSION_PREFIXES) for c in checked
+        _is_exclusion(c.clause_id) for c in checked
     )
     abstain = raw.decision == "needs_review" or not checked or no_exclusion
     decision = "needs_review" if abstain else raw.decision

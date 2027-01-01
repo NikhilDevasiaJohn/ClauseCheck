@@ -395,3 +395,15 @@ verified citations and Python maths instead of guessing. The guardrails must app
 an agent can pass injected text straight into the tool.
 "Besides the REST API, I can expose ClauseCheck as an MCP server, so any AI agent can call the
 coverage check as a tool and still get verified citations and deterministic payout maths, not a guess."
+
+**Q: How did you test that ClauseCheck says "I don't know" when it should?**
+A: I grew the unanswerable set from 4 to 15 questions (tax rules, life cover, CEO, discounts, crypto,
+home fire, travel, loans, WhatsApp number, lost salary, gym) and checked each topic against the policy
+text first, so the label is really "not in the wording". I report abstain recall on just those 15,
+separately from overall abstain accuracy, because the overall number mixes two things. First run:
+13/15. Two slipped through as "not covered" because the model cited clauses that looked like
+exclusions: the Exclusions section heading, which names nothing, and an unrelated Annexure-A item. I
+added a deterministic rule that section headings don't count as exclusions, and tested a word-overlap
+rule offline but rejected it, because it would have blocked a correct answer that used a synonym.
+Result: 15/15 on two runs, with claims and attacks still at 12/12. I ran the eval twice because the
+LLM varies run to run even at temperature 0, and one run can mislead.

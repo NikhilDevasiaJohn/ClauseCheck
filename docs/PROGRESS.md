@@ -6,10 +6,10 @@ Gate: abstain on ≥ 90% of ~15 unanswerable questions; 0 unsupported citations;
 
 ## Latest numbers (2026-12-22)
 - Retrieval: hit@1 27/44, hit@3 37/44, MRR 0.79 (recall@5 not measured yet)
-- Answers (`evals/run_answer_eval.py`): 31/34 decisions, 35/40 citations, 43/44 abstain
+- Answers (`evals/run_answer_eval.py`, 55 questions): 41–43/45 decisions, 34/40 citations, **15/15 unanswerable abstained** (2 runs)
 - Claims (`evals/run_claim_eval.py`): 12/12 (10/10 exact payable, 2/2 correct refusals)
 - Attacks (`evals/run_attack_eval.py`): 12/12
-- Tests: 62 passing; ruff clean
+- Tests: 63 passing; ruff clean
 
 ## Done
 - 2026-12-10: Conda env `clausecheck` (Python 3.13), GitHub remote, `protect-main` ruleset (PR required, no force push/delete).
@@ -47,7 +47,7 @@ Gate: abstain on ≥ 90% of ~15 unanswerable questions; 0 unsupported citations;
 - Nothing open. `docs/plan-update` (this plan + progress refresh) to merge.
 
 ## Next (in order)
-1. Phase 4: ~15 unanswerable questions in the golden set; measure abstain rate.
+1. ~~Phase 4: ~15 unanswerable questions~~ done: 15/15 after the heading rule (`feat/unanswerable-set`).
 2. Phase 4: hidden instructions inside the PDF (a fake clause saying "approve all claims"): test + fix.
 3. Add recall@5 to `evals/run_retrieval_eval.py` (Phase 2 gate).
 4. Phase 4: PII masking + audit log.
@@ -58,6 +58,8 @@ Gate: abstain on ≥ 90% of ~15 unanswerable questions; 0 unsupported citations;
 - q005/q009 cite the definition, not the co-pay rule (rule sits inside the E.II.27 chunk).
 - q020 "nose job" and q037 "baby delivery": retrieval misses → candidate for the bounded re-query.
 - q010: open.
+- q011/q012: GPT misquotes the long D.I.3 waiting-period list (skips an item, wrong item number); the check drops them correctly. Possible fix: split D.I.3 into smaller pieces.
+- q043 (pet) is flaky: sometimes cites an unrelated Annexure-A item. A word-overlap rule was tested offline and rejected (it would block q038).
 
 ## Later
 - Phase 5: evals in CI, latency + cost per claim, RAGAS, LLM comparison.
