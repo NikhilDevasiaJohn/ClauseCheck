@@ -1,10 +1,7 @@
 """Ask the LLM, then check its citations before trusting the answer."""
 
-import os
 import re
 from typing import Protocol
-
-from openai import OpenAI
 
 from clausecheck.answer.prompt import SYSTEM, build_prompt
 from clausecheck.answer.schema import Answer, DroppedCitation, FinalAnswer, SourcedCitation
@@ -13,24 +10,6 @@ from clausecheck.retrieval import Hit
 
 class LLM(Protocol):
     def ask(self, system: str, prompt: str) -> Answer: ...
-
-
-class OpenAILLM:
-    def __init__(self, model: str | None = None):
-
-        self.client = OpenAI()  # reads OPENAI_API_KEY from the environment
-        self.model = model or os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
-
-    def ask(self, system: str, prompt: str) -> Answer:
-        # structured output: the reply is parsed straight into our Answer model
-        response = self.client.responses.parse(
-            model=self.model,
-            instructions=system,
-            input=prompt,
-            text_format=Answer,
-            temperature=0,
-        )
-        return response.output_parsed
 
 
 # Section D = Exclusions, Annexure A = lists of items the policy does not pay for

@@ -470,3 +470,40 @@ Sends a POST request from the terminal.
 - `-s`: silent (no progress bar). `-X POST`: the HTTP method.
 - `-H "Content-Type: application/json"`: tells the server the body is JSON.
 - `-d '...'`: the request body. Add `| python3 -m json.tool` to pretty-print the reply.
+
+## 11. GCP CLI (gcloud) and Gemini
+
+`PROJECT_ID` below is the project's ID (`gcloud projects list`), not its display name.
+
+```bash
+gcloud config configurations list
+gcloud config configurations activate clausecheck
+```
+Named profiles: each one remembers an account and a project, so ClauseCheck and other work don't mix.
+
+```bash
+gcloud billing projects describe PROJECT_ID
+```
+Shows `billingEnabled: true` when the project is linked to a billing account.
+
+```bash
+gcloud services enable aiplatform.googleapis.com --project=PROJECT_ID
+```
+Every GCP service is off until enabled. `aiplatform` is Vertex AI, which serves Gemini. Enabling is free.
+
+```bash
+CLOUDSDK_CONFIG=$HOME/.config/gcloud-clausecheck CLOUDSDK_CORE_PROJECT=PROJECT_ID gcloud auth application-default login
+```
+Signs in the **code** (Application Default Credentials, ADC). `gcloud auth login` only signs in the CLI.
+- `CLOUDSDK_CONFIG=...`: saves the login in a separate folder. ADC is normally one file shared by all
+  profiles, so without this it would overwrite another project's login.
+- `CLOUDSDK_CORE_PROJECT=...`: the project that API usage is counted against.
+- `.env` then needs `GOOGLE_APPLICATION_CREDENTIALS` (path of that file) and `GOOGLE_CLOUD_PROJECT`.
+  Never commit the file or `.env`.
+
+```bash
+python evals/run_answer_eval.py --provider gemini --model gemini-3.5-flash-lite
+```
+Runs an eval on a chosen model (same options on the claim and attack evals).
+- `--provider`: `openai` or `gemini`; the default comes from `LLM_PROVIDER` in `.env`.
+- `--workers 6`: how many questions run at once.

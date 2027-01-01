@@ -386,6 +386,20 @@ OpenAI. The LLM sits behind a small interface (`LLM` / `ClaimLLM` protocols), so
 Bedrock is one new class plus an eval run to compare them, and tests use fake LLMs, so they never call
 a real model.
 
+**Q: How did you add Gemini without rewriting the app?**
+A: "The LLM only fills a typed form, so I put each provider behind the same small class. OpenAI and Gemini
+both return the same Pydantic objects, and one setting picks between them. Search, citation checks, rules
+and the calculator didn't change, and the same evals run on either model."
+Each class also counts tokens and time, so models can be compared on accuracy, safety, speed and cost.
+
+**Q: How does the code sign in to Gemini?**
+A: With Application Default Credentials, not an API key. On my laptop that's my own login; on Cloud Run
+it's the service account attached to the service. The code is the same, and there is no key to leak.
+
+**Q: How did you speed up the evals?**
+A: LLM calls are mostly waiting on the network, so questions run in parallel threads. The local embedding
+and rerank models use the CPU, so searches still go one at a time.
+
 **Q: Could other AI assistants use ClauseCheck?**
 A: That's what an MCP server would add (planned as a stretch). MCP, the Model Context Protocol, is an
 open standard for connecting AI apps to tools. The REST API is the front door for normal apps; an MCP

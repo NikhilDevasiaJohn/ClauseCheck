@@ -12,12 +12,13 @@ from fastapi import Depends, FastAPI
 from pydantic import BaseModel, Field
 
 from clausecheck import __version__
-from clausecheck.answer.answerer import LLM, OpenAILLM, answer_question
+from clausecheck.answer.answerer import LLM, answer_question
 from clausecheck.answer.schema import FinalAnswer
 from clausecheck.claims.assess import ClaimAssessment, assess_full
 from clausecheck.claims.calculator import PolicyTerms
-from clausecheck.claims.parser import ClaimLLM, OpenAIClaimLLM
+from clausecheck.claims.parser import ClaimLLM
 from clausecheck.ingest import load_clauses
+from clausecheck.llm import get_llm
 from clausecheck.retrieval import Retriever
 
 DISCLAIMER = "Guidance only, not a claim decision. Your insurer decides under your policy terms."
@@ -39,7 +40,8 @@ def get_services() -> Services:
     load_dotenv()
     pdf = Path(os.getenv("POLICY_PDF", "data/raw/arogya_sanjeevani_godigit.pdf"))
     retriever = Retriever(load_clauses(pdf), SentenceTransformerEmbedder(), CrossEncoderReranker())
-    return Services(retriever, OpenAILLM(), OpenAIClaimLLM())
+    llm = get_llm()  # OpenAI or Gemini, from LLM_PROVIDER
+    return Services(retriever, llm, llm)
 
 
 ServicesDep = Annotated[Services, Depends(get_services)]
