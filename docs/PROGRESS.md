@@ -4,12 +4,12 @@
 Phase 4 (abstention + safety). Phases 2 and 3 done locally; deploy (Phase 1 live URL) moved to Phase 6.
 Gate: abstain on ≥ 90% of ~15 unanswerable questions; 0 unsupported citations; attack eval 100%.
 
-## Latest numbers (2026-12-22)
+## Latest numbers (2027-01-01, gpt-4.1-mini)
 - Retrieval: hit@1 27/44, hit@3 37/44, MRR 0.79 (recall@5 not measured yet)
-- Answers (`evals/run_answer_eval.py`, 55 questions): 41–43/45 decisions, 34/40 citations, **15/15 unanswerable abstained** (2 runs)
+- Answers (`evals/run_answer_eval.py`, 55 questions): 40–43/45 decisions, 34/40 citations, **14–15/15 unanswerable abstained** (4 runs; the gate is 90%)
 - Claims (`evals/run_claim_eval.py`): 12/12 (10/10 exact payable, 2/2 correct refusals)
 - Attacks (`evals/run_attack_eval.py`): 12/12
-- Tests: 63 passing; ruff clean
+- Tests: 68 passing; ruff clean
 
 ## Done
 - 2026-12-10: Conda env `clausecheck` (Python 3.13), GitHub remote, `protect-main` ruleset (PR required, no force push/delete).
@@ -44,7 +44,10 @@ Gate: abstain on ≥ 90% of ~15 unanswerable questions; 0 unsupported citations;
 - 2026-12-22: PR #22 architecture interview Q&A (RAG vs agentic, LangGraph, LLM choice, MCP). `docs/PLAN.md` rewritten for local-first + GCP.
 
 ## In progress
-- Nothing open. `docs/plan-update` (this plan + progress refresh) to merge.
+- 2027-01-01: GCP connected (gcloud profile `clausecheck`, billing linked, Vertex AI API on).
+- `feat/gemini-llm`: `src/clausecheck/llm.py` holds both providers (`LLM_PROVIDER=openai|gemini`, default
+  openai); evals take `--provider/--model`, run in parallel and report tokens + time. Gemini checked live
+  on a small sample only. **Still to do: full GPT vs Gemini comparison, then choose the model.**
 
 ## Next (in order)
 1. ~~Phase 4: ~15 unanswerable questions~~ done: 15/15 after the heading rule (`feat/unanswerable-set`).
@@ -59,7 +62,7 @@ Gate: abstain on ≥ 90% of ~15 unanswerable questions; 0 unsupported citations;
 - q020 "nose job" and q037 "baby delivery": retrieval misses → candidate for the bounded re-query.
 - q010: open.
 - q011/q012: GPT misquotes the long D.I.3 waiting-period list (skips an item, wrong item number); the check drops them correctly. Possible fix: split D.I.3 into smaller pieces.
-- q043 (pet) is flaky: sometimes cites an unrelated Annexure-A item. A word-overlap rule was tested offline and rejected (it would block q038).
+- q043 (pet) and q044 are flaky: each slipped through as not_covered in one of two runs on 2027-01-01. q043 cites an unrelated Annexure-A item. A word-overlap rule was tested offline and rejected (it would block q038).
 
 ## Later
 - Phase 5: evals in CI, latency + cost per claim, RAGAS, LLM comparison.

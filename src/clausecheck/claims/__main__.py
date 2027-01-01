@@ -8,7 +8,8 @@ from decimal import Decimal
 from dotenv import load_dotenv
 
 from clausecheck.claims.calculator import PolicyTerms
-from clausecheck.claims.parser import OpenAIClaimLLM, assess_claim
+from clausecheck.claims.parser import assess_claim
+from clausecheck.llm import get_llm
 
 
 def main():
@@ -18,7 +19,7 @@ def main():
     args = parser.parse_args()
 
     load_dotenv()
-    result = assess_claim(args.claim, PolicyTerms(sum_insured=Decimal(args.si)), OpenAIClaimLLM())
+    result = assess_claim(args.claim, PolicyTerms(sum_insured=Decimal(args.si)), get_llm())
     if result.needs_review:
         print("needs_review:", result.reason)
         return

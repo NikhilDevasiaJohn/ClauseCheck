@@ -1,13 +1,11 @@
 """Claim text → Bill. GPT only reads and sorts; it never calculates.
 Every number GPT puts in the bill must appear in the claim text, otherwise we don't trust it."""
 
-import os
 import re
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal, Protocol
 
-from openai import OpenAI
 from pydantic import BaseModel, Field
 
 from clausecheck.claims.calculator import Bill, Item, Payout, PolicyTerms, calculate
@@ -59,22 +57,6 @@ class ParsedClaim(BaseModel):
 
 class ClaimLLM(Protocol):
     def extract(self, system: str, text: str) -> ParsedClaim: ...
-
-
-class OpenAIClaimLLM:
-    def __init__(self, model: str | None = None):
-        self.client = OpenAI()
-        self.model = model or os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
-
-    def extract(self, system: str, text: str) -> ParsedClaim:
-        response = self.client.responses.parse(
-            model=self.model,
-            instructions=system,
-            input=text,
-            text_format=ParsedClaim,
-            temperature=0,
-        )
-        return response.output_parsed
 
 
 @dataclass
