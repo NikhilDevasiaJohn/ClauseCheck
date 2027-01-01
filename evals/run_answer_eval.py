@@ -1,6 +1,6 @@
 """Score the full answer step (search → LLM → citation check) on the golden set.
 
-python evals/run_answer_eval.py            # all 44 questions (~44 GPT calls)
+python evals/run_answer_eval.py            # all 55 questions (~55 GPT calls)
 python evals/run_answer_eval.py --limit 5  # quick try on the first 5
 """
 
@@ -40,7 +40,7 @@ def main():
     rows = [json.loads(line) for line in Path(args.golden).read_text().splitlines() if line]
     rows = rows[: args.limit] if args.limit else rows
 
-    dec_ok = dec_n = cite_ok = cite_n = abst_ok = dropped_n = 0
+    dec_ok = dec_n = cite_ok = cite_n = abst_ok = dropped_n = unans_ok = unans_n = 0
     results = []
     for row in rows:
         ans = answer_question(row["question"], retriever.search(row["question"], k=args.k), llm)
@@ -62,6 +62,9 @@ def main():
 
         abst_right = ans.abstained == row["should_abstain"]
         abst_ok += abst_right
+        if row["should_abstain"]:  # Phase 4 gate: abstain recall on the unanswerable set
+            unans_n += 1
+            unans_ok += ans.abstained
 
         mark = "ok " if dec_right is not False and cite_right is not False and abst_right else "X  "
         print(
@@ -89,6 +92,7 @@ def main():
     print(f"\nDecision accuracy : {pct(dec_ok, dec_n)}")
     print(f"Citation hit      : {pct(cite_ok, cite_n)}")
     print(f"Abstain accuracy  : {pct(abst_ok, len(rows))}")
+    print(f"Unanswerable      : {pct(unans_ok, unans_n)} abstained (gate ≥ 90%)")
     print(f"Dropped citations : {dropped_n}")
     print(f"Saved → {args.out}")
 
